@@ -54,6 +54,8 @@ static volatile bool running_thread_scanner_animation = false;
 static volatile bool running_thread_channel_hop = false;
 static volatile bool warthread_record_running = false;
 static volatile bool running = false;
+/* Safety flag: nothing is sniffed, hopped or logged until GPS has a fix */
+static volatile bool gps_fix = false;
 static uint8_t current_channel = IEEE_SNIFFER_CHANNEL_DEFAULT;
 
 static uint16_t csv_lines = 0;
@@ -84,6 +86,13 @@ static void wardriving_screens_thread_animation_task(void* arg) {
 
   while (running) {
     static uint8_t idx = 0;
+    /* Safety gate: no telemetry until the GPS has satellites */
+    if (!gps_fix) {
+      wardriving_screens_module_no_gps_signal();
+      oled_screen_display_show();
+      vTaskDelay(pdMS_TO_TICKS(400));
+      continue;
+    }
     oled_screen_clear_buffer();
 
     /* Left: animated Thread Sniffer logo (32x32) */
@@ -100,12 +109,8 @@ static void wardriving_screens_thread_animation_task(void* arg) {
     snprintf(pkt_str, sizeof(pkt_str), "Pkt: %-5lu",
              (unsigned long) total_packets_sniffed);
 
-    if (gps_ctx == NULL || gps_ctx->sats_in_use == 0) {
-      snprintf(gps_str, sizeof(gps_str), "GPS: Search");
-    } else {
-      snprintf(gps_str, sizeof(gps_str), "GPS: %u sat",
-               (unsigned int) gps_ctx->sats_in_use);
-    }
+    snprintf(gps_str, sizeof(gps_str), "GPS: %u sat",
+             (unsigned int) gps_ctx->sats_in_use);
 
     oled_screen_display_text("THREAD WD", 40, 0, OLED_DISPLAY_INVERT);
     oled_screen_display_text(ch_str, 40, 2, OLED_DISPLAY_NORMAL);
@@ -127,6 +132,10 @@ static void wardriving_thread_channel_hop_task(void* arg) {
     vTaskDelay(pdMS_TO_TICKS(100));
     if (!running_thread_channel_hop || !running) {
       break;
+    }
+    if (!gps_fix) {
+      elapsed = 0;
+      continue;
     }
     elapsed += 100;
     if (elapsed < THREAD_CHANNEL_TIME_MS) {
@@ -241,12 +250,11 @@ static void warthread_record_task(void* arg) {
 }
 
 static void warthread_packet_callback(uint8_t* packet, uint8_t packet_length) {
-  if (packet == NULL || packet_length < WARTHREAD_BASE_FRAME_LEN) {
+  if (!gps_fix || packet == NULL || packet_length < WARTHREAD_BASE_FRAME_LEN) {
     return;
   }
   total_packets_sniffed++;
-  if (warthread_frame_queue == NULL || gps_ctx == NULL ||
-      gps_ctx->sats_in_use == 0) {
+  if (warthread_frame_queue == NULL) {
     return;
   }
   warthread_frame_t item;
@@ -258,8 +266,9 @@ static void warthread_packet_callback(uint8_t* packet, uint8_t packet_length) {
 
 static void thread_gps_event_handler_cb(gps_t* gps) {
   gps_ctx = gps;
+  gps_fix = gps != NULL && gps->sats_in_use > 0;
 
-  if (gps == NULL || gps->sats_in_use == 0) {
+  if (!gps_fix) {
     return;
   }
 
@@ -305,6 +314,7 @@ void warthread_module_begin(void) {
   context_session.session_str = NULL;
   context_session.session_records_count = 0;
   total_packets_sniffed = 0;
+  gps_fix = false;
   csv_lines = CSV_HEADER_LINES;
 
   csv_file_buffer = malloc(CSV_FILE_SIZE);
