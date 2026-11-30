@@ -75,7 +75,7 @@ void ble_spam_saturate_begin(void) {
   /* Lab-only channel-saturation stress test: payloads for every platform
    * family rotate at the fastest legal pacing, to measure how a lab receiver's
    * scanner handles a saturated advertising channel. */
-  ble_spam_start_mode(BT_SPAM_MODE_SATURATE, "Saturate Lab");
+  ble_spam_start_mode(BT_SPAM_MODE_SATURATE, "All Lab");
 }
 
 void ble_spam_matter_begin(void) {

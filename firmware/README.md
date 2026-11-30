@@ -348,14 +348,14 @@ it from `Applications > Bluetooth > Spam` and pick a target mode:
 | Android | `launch spam_android` | Android Fast Pair popups |
 | Windows | `launch spam_windows` | Windows Swift Pair popups |
 | Samsung | `launch spam_samsung` | Samsung pairing popups |
-| Saturate | `launch spam_saturate` | **Lab-only** channel-saturation stress test |
+| All | `launch spam_saturate` | **Lab-only** channel-saturation stress test |
 | Matter | `launch spam_matter` | Matter commissioning onboarding spoofing |
 
 The attack starts as soon as you enter a mode; the screen shows a scanning
 animation and reports connecting peers. Press the **LEFT** button to stop and
 exit — this halts advertising and re-initializes WiFi in station mode.
 
-> **Saturate** replaces the former "spam all" mode. It rotates payloads for
+> **All** replaces the former "spam all" mode. It rotates payloads for
 > every platform family at the fastest legal pacing to measure how a lab
 > receiver's scanner handles a saturated advertising channel. Use it only
 > against your own equipment.
@@ -770,7 +770,7 @@ I (1420031) : 0x40818ca6   01                                                |.|
 ## Unreleased
 ### Added
 - SDR (Software Defined Radio) app shipped in the default firmware (`sdr_capture`, `sdr_host`), synced with the ESPARGOS web viewer
-- BLE Saturate mode in `bt_spam` (replaces the former "spam all"), with updated menu navigation
+- BLE All mode in `bt_spam` (replaces the former "spam all"), with updated menu navigation
 - Thread wardriving (`warthread`) with stabilized stack lifecycle and an optimized sniffer
 - Zigbee mesh topology mapper (`zbmesh`) and Zigbee wardriving (`warbee`)
 - New menu icons for Mesh Topology and improved Zigbee/Thread representations
