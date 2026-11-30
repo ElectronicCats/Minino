@@ -299,6 +299,7 @@ static void sniffer_task(void* parameters) {
   sniffer_packet_info_t packet_info;
   sniffer_runtime_t* sniffer = (sniffer_runtime_t*) parameters;
   bool force_exit = false;
+  TickType_t last_draw = 0;
   if (sniffer_animation_start_cb) {
     sniffer_animation_start_cb();
   }
@@ -350,12 +351,15 @@ static void sniffer_task(void* parameters) {
     }
     free(packet_info.payload);
     if (sniffer->packets_to_sniff > 0) {
-      if (sniffer_cb) {
+      /* A redraw is a few ms of I2C: once per packet it, not the radio, set
+         the capture rate, and the queue overflowed on a busy channel. */
+      TickType_t now = xTaskGetTickCount();
+      if (sniffer_cb && now - last_draw >= pdMS_TO_TICKS(200)) {
+        last_draw = now;
         sniffer_cb(sniffer);
       }
       sniffer->packets_to_sniff--;
-      // TODO: Add a flag to make an animation when the sniffer is running
-      ESP_LOGW(TAG, "%" PRIi32 " packages left to capture",
+      ESP_LOGD(TAG, "%" PRIi32 " packages left to capture",
                sniffer->packets_to_sniff);
     }
   }
