@@ -31,6 +31,8 @@ static gps_t* gps_ctx = NULL;
 static volatile uint32_t total_packets_sniffed = 0;
 static volatile bool running = false;
 static volatile bool auto_hop = true;
+/* Safety flag: nothing is sniffed, hopped or logged until GPS has a fix */
+static volatile bool gps_fix = false;
 static uint8_t current_channel = IEEE_SNIFFER_CHANNEL_DEFAULT;
 
 static uint16_t csv_lines;
@@ -64,6 +66,13 @@ static void wardriving_screens_zigbee_animation_task(void* arg) {
 
   while (running) {
     static uint8_t idx = 0;
+    /* Safety gate: no telemetry until the GPS has satellites */
+    if (!gps_fix) {
+      wardriving_screens_module_no_gps_signal();
+      oled_screen_display_show();
+      vTaskDelay(pdMS_TO_TICKS(400));
+      continue;
+    }
     oled_screen_clear_buffer();
 
     /* Left: animated Zigbee logo (32x32) */
@@ -81,12 +90,8 @@ static void wardriving_screens_zigbee_animation_task(void* arg) {
     snprintf(pkt_str, sizeof(pkt_str), "Pkt: %-5lu",
              (unsigned long) total_packets_sniffed);
 
-    if (gps_ctx == NULL || gps_ctx->sats_in_use == 0) {
-      snprintf(gps_str, sizeof(gps_str), "GPS: Search");
-    } else {
-      snprintf(gps_str, sizeof(gps_str), "GPS: %u sat",
-               (unsigned int) gps_ctx->sats_in_use);
-    }
+    snprintf(gps_str, sizeof(gps_str), "GPS: %u sat",
+             (unsigned int) gps_ctx->sats_in_use);
 
     oled_screen_display_text("ZIGBEE WD", 40, 0, OLED_DISPLAY_INVERT);
     oled_screen_display_text(ch_str, 40, 2, OLED_DISPLAY_NORMAL);
@@ -107,7 +112,7 @@ static void wardriving_zigbee_channel_hop_task(void* arg) {
     if (!running) {
       break;
     }
-    if (!auto_hop) {
+    if (!auto_hop || !gps_fix) {
       elapsed = 0;
       continue;
     }
@@ -189,8 +194,9 @@ static char* get_packet_type(uint8_t frame_type) {
 
 static void warbee_gps_event_handler_cb(gps_t* gps) {
   gps_ctx = gps;
+  gps_fix = gps != NULL && gps->sats_in_use > 0;
 
-  if (gps == NULL || gps->sats_in_use == 0) {
+  if (!gps_fix) {
     return;
   }
 
@@ -215,7 +221,7 @@ static void warbee_gps_event_handler_cb(gps_t* gps) {
 }
 
 static void warbee_packet_dissector(uint8_t* packet, uint8_t packet_length) {
-  if (packet == NULL || packet_length < sizeof(uint16_t)) {
+  if (!gps_fix || packet == NULL || packet_length < sizeof(uint16_t)) {
     return;
   }
 
@@ -397,6 +403,7 @@ void warbee_module_begin(void) {
   context_session.session_records_count = 0;
   total_packets_sniffed = 0;
   csv_lines = CSV_HEADER_LINES;
+  gps_fix = false;
   running = true;
   auto_hop = true;
   current_channel = IEEE_SNIFFER_CHANNEL_DEFAULT;
