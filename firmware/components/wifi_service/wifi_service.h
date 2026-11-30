@@ -40,6 +40,10 @@ typedef struct {
 typedef bool (*wifi_service_init_guard_t)(void);
 void wifi_service_set_init_guard(wifi_service_init_guard_t guard);
 
+/* Minimum driver buffers for the next esp_wifi_init(): set by an SDR boot,
+ * whose capture bank leaves the heap 128 KB short. */
+void wifi_service_set_lean_buffers(bool lean);
+
 /* Public API. */
 bool wifi_service_init(wifi_mode_t mode);
 bool wifi_service_deinit(void);

@@ -116,6 +116,7 @@ void app_main() {
   keyboard_module_begin();
   menus_module_begin();
   wifi_service_set_init_guard(radio_lease_wifi_allowed);
+  wifi_service_set_lean_buffers(sdr_boot);
   wifi_service_init(WIFI_MODE_STA);
 #if defined(CONFIG_MININO_OPENTHREAD_STACK)
   thread_sniffer_subscribe_screen_events();

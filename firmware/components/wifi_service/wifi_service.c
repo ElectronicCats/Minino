@@ -36,6 +36,11 @@ static wifi_service_state_t s_state = {
 };
 
 static wifi_service_init_guard_t s_init_guard = NULL;
+static bool s_lean_buffers = false;
+
+void wifi_service_set_lean_buffers(bool lean) {
+  s_lean_buffers = lean;
+}
 
 void wifi_service_set_init_guard(wifi_service_init_guard_t guard) {
   s_init_guard = guard;
@@ -73,12 +78,15 @@ bool wifi_service_init(wifi_mode_t mode) {
 
   /* Initialize the WiFi stack outside the critical section */
   wifi_init_config_t cfg = WIFI_INIT_CONFIG_DEFAULT();
-  /* The capture bank takes 128 KB of SRAM, so the Wi-Fi driver gets a
-     smaller share of it: every buffer here is heap the rest of the system
-     cannot use. */
-  cfg.static_rx_buf_num = 2;
-  cfg.dynamic_rx_buf_num = 4;
-  cfg.dynamic_tx_buf_num = 4;
+  /* Only an SDR boot keeps the 128 KB capture bank off the heap, so only
+     then does the driver get the minimum buffers. Every other boot keeps
+     the sdkconfig ones: with 2 RX DMA buffers a promiscuous capture loses
+     most frames of a busy channel. */
+  if (s_lean_buffers) {
+    cfg.static_rx_buf_num = 2;
+    cfg.dynamic_rx_buf_num = 4;
+    cfg.dynamic_tx_buf_num = 4;
+  }
   /* The driver keeps a cookie with the calibration data in the NVS
      partition, and it opens it with the partition already open the second
      time round (the Bluetooth brings the driver down and up again): the
