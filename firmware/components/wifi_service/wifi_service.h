@@ -16,7 +16,12 @@
 
 #pragma once
 
+#include "esp_netif.h"
 #include "esp_wifi.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
 
 /* Internal state, protected by s_wifi_mux. */
 typedef struct {
@@ -35,6 +40,10 @@ typedef struct {
 typedef bool (*wifi_service_init_guard_t)(void);
 void wifi_service_set_init_guard(wifi_service_init_guard_t guard);
 
+/* Minimum driver buffers for the next esp_wifi_init(): set by an SDR boot,
+ * whose capture bank leaves the heap 128 KB short. */
+void wifi_service_set_lean_buffers(bool lean);
+
 /* Public API. */
 bool wifi_service_init(wifi_mode_t mode);
 bool wifi_service_deinit(void);
@@ -52,7 +61,18 @@ bool wifi_service_is_ap_get(void);
 wifi_second_chan_t wifi_service_primary_chan_get(void);
 wifi_second_chan_t wifi_service_secondary_chan_get(void);
 
+/* The default Wi-Fi netifs ("WIFI_STA_DEF" / "WIFI_AP_DEF"): returned if they
+ * exist, created otherwise. They live for the whole boot: esp_wifi_deinit()
+ * leaves them alone, and creating one twice asserts in esp_netif_new().
+ * Every module gets them from here and nobody destroys them. */
+esp_netif_t* wifi_service_netif_sta(void);
+esp_netif_t* wifi_service_netif_ap(void);
+
 /* --- Convenience helpers (optional) --- */
 
 #define wifi_service_is_any_active() \
   (wifi_service_is_sta_get() || wifi_service_is_ap_get())
+
+#ifdef __cplusplus
+}
+#endif

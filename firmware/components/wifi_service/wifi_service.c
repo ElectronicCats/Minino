@@ -14,8 +14,11 @@
 
 #include "wifi_service.h"
 
+#include "esp_event.h"
 #include "esp_log.h"
+#include "esp_netif.h"
 #include "esp_wifi.h"
+#include "esp_wifi_default.h"
 #include "freertos/FreeRTOS.h"
 
 static const char* TAG = "wifi_svc";
@@ -33,6 +36,11 @@ static wifi_service_state_t s_state = {
 };
 
 static wifi_service_init_guard_t s_init_guard = NULL;
+static bool s_lean_buffers = false;
+
+void wifi_service_set_lean_buffers(bool lean) {
+  s_lean_buffers = lean;
+}
 
 void wifi_service_set_init_guard(wifi_service_init_guard_t guard) {
   s_init_guard = guard;
@@ -70,12 +78,15 @@ bool wifi_service_init(wifi_mode_t mode) {
 
   /* Initialize the WiFi stack outside the critical section */
   wifi_init_config_t cfg = WIFI_INIT_CONFIG_DEFAULT();
-  /* The capture bank takes 128 KB of SRAM, so the Wi-Fi driver gets a
-     smaller share of it: every buffer here is heap the rest of the system
-     cannot use. */
-  cfg.static_rx_buf_num = 2;
-  cfg.dynamic_rx_buf_num = 4;
-  cfg.dynamic_tx_buf_num = 4;
+  /* Only an SDR boot keeps the 128 KB capture bank off the heap, so only
+     then does the driver get the minimum buffers. Every other boot keeps
+     the sdkconfig ones: with 2 RX DMA buffers a promiscuous capture loses
+     most frames of a busy channel. */
+  if (s_lean_buffers) {
+    cfg.static_rx_buf_num = 2;
+    cfg.dynamic_rx_buf_num = 4;
+    cfg.dynamic_tx_buf_num = 4;
+  }
   /* The driver keeps a cookie with the calibration data in the NVS
      partition, and it opens it with the partition already open the second
      time round (the Bluetooth brings the driver down and up again): the
@@ -194,6 +205,31 @@ wifi_second_chan_t wifi_service_primary_chan_get(void) {
   out = s_state.primary_chan;
   portEXIT_CRITICAL(&s_wifi_mux);
   return out;
+}
+
+/* esp_netif_new() needs the TCP/IP stack and the default handlers need the
+   default event loop; both calls are no-ops the second time. */
+static void netif_prerequisites(void) {
+  esp_netif_init();
+  esp_err_t err = esp_event_loop_create_default();
+  if (err != ESP_OK && err != ESP_ERR_INVALID_STATE) {
+    ESP_LOGE(TAG, "event loop: %s", esp_err_to_name(err));
+  }
+}
+
+/* ponytail: lookup-then-create is not locked; two tasks creating the same
+   netif at once would still collide. Apps run one at a time, add a mutex if
+   that ever changes. */
+esp_netif_t* wifi_service_netif_sta(void) {
+  netif_prerequisites();
+  esp_netif_t* netif = esp_netif_get_handle_from_ifkey("WIFI_STA_DEF");
+  return netif != NULL ? netif : esp_netif_create_default_wifi_sta();
+}
+
+esp_netif_t* wifi_service_netif_ap(void) {
+  netif_prerequisites();
+  esp_netif_t* netif = esp_netif_get_handle_from_ifkey("WIFI_AP_DEF");
+  return netif != NULL ? netif : esp_netif_create_default_wifi_ap();
 }
 
 wifi_second_chan_t wifi_service_secondary_chan_get(void) {
