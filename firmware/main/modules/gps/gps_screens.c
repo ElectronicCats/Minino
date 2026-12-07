@@ -1,4 +1,5 @@
 #include "gps_screens.h"
+#include <inttypes.h>
 #include <math.h>
 #include "esp_log.h"
 #include "esp_timer.h"
@@ -26,6 +27,37 @@
 #define GPS_SCREEN_REFRESH_INTERVAL_US (700 * 1000)
 static int64_t gps_screen_last_refresh_us = 0;
 
+/* Per-screen display diff caches. Reset on every scan start/stop so re-entering
+   a screen always replaces "Waiting Signal" on the first GPS_UPDATE event. */
+static int test_last_sats = -1;
+static int dt_last_sats = -1;
+static uint8_t dt_last_sec = 255;
+static uint8_t dt_last_min = 255;
+static uint8_t dt_last_hour = 255;
+static uint8_t dt_last_day = 255;
+static int loc_last_sats = -1;
+static float loc_last_lat = -999.0f;
+static float loc_last_lon = -999.0f;
+static float loc_last_alt = -999.0f;
+static int spd_last_sats = -1;
+static float spd_last_spd = -999.0f;
+
+void gps_screens_reset_cache(void) {
+  gps_screen_last_refresh_us = 0;
+  test_last_sats = -1;
+  dt_last_sats = -1;
+  dt_last_sec = 255;
+  dt_last_min = 255;
+  dt_last_hour = 255;
+  dt_last_day = 255;
+  loc_last_sats = -1;
+  loc_last_lat = -999.0f;
+  loc_last_lon = -999.0f;
+  loc_last_alt = -999.0f;
+  spd_last_sats = -1;
+  spd_last_spd = -999.0f;
+}
+
 static SemaphoreHandle_t route_mutex = NULL;
 static char* gps_route_file_name = NULL;
 static char* gps_route_file_buffer = NULL;
@@ -35,8 +67,11 @@ static uint16_t gps_route_points_saved = 0;
 
 static const char* TAG = "route";
 
-static const char* config_menu_options[] = {"AGNSS", "Power mode", "Advanced",
-                                            "Update Rate"};
+static const char* config_menu_options[] = {"External GPS", "Baudrate",
+                                            "AGNSS",        "Power mode",
+                                            "Advanced",     "Update Rate"};
+static const char* external_options[] = {"Disable", "Enable"};
+static const char* baudrate_options[] = {"9600", "38400", "57600", "115200"};
 static const char* agnss_options[] = {"Disable", "Enable"};
 static const char* power_options[] = {"Normal", "LOW_POWER", "STANDBY"};
 static const char* advanced_options[] = {"Disable", "Enable"};
@@ -74,6 +109,8 @@ static const general_menu_t gps_help_menu = {
     .menu_level = GENERAL_TREE_APP_MENU};
 
 typedef enum {
+  CONFIG_EXTERNAL,
+  CONFIG_BAUDRATE,
   CONFIG_AGNSS,
   CONFIG_POWWER,
   CONFIG_ADVANCED,
@@ -93,12 +130,11 @@ void gps_screen_running_test(void) {
 }
 
 static void gps_screens_test(gps_t* gps) {
-  static int last_sats = -1;
   if (gps == NULL)
     return;
-  if (last_sats == gps->sats_in_use && gps->sats_in_use == 0)
+  if (test_last_sats == gps->sats_in_use && gps->sats_in_use == 0)
     return;
-  last_sats = gps->sats_in_use;
+  test_last_sats = gps->sats_in_use;
 
   char str[32];
   char str2[32];
@@ -126,19 +162,13 @@ static void gps_screens_test(gps_t* gps) {
 }
 
 static void gps_screens_update_date_and_time(gps_t* gps) {
-  static int last_sats = -1;
-  static uint8_t last_sec = 255;
-  static uint8_t last_min = 255;
-  static uint8_t last_hour = 255;
-  static uint8_t last_day = 255;
-
   if (gps == NULL || gps->sats_in_use == 0) {
-    if (last_sats == 0) {
+    if (dt_last_sats == 0) {
       /* Already showing searching screen, avoid redraw flicker */
       return;
     }
-    last_sats = 0;
-    last_sec = 255;
+    dt_last_sats = 0;
+    dt_last_sec = 255;
     oled_screen_clear_buffer();
     oled_screen_display_text_center("UTC Date-Time", 0, OLED_DISPLAY_NORMAL);
     oled_screen_display_text_center("Searching...", 3, OLED_DISPLAY_NORMAL);
@@ -147,18 +177,18 @@ static void gps_screens_update_date_and_time(gps_t* gps) {
   }
 
   /* Only redraw if second, time, date or satellites changed */
-  if (last_sats == gps->sats_in_use && last_sec == gps->tim.second &&
-      last_min == gps->tim.minute && last_hour == gps->tim.hour &&
-      last_day == gps->date.day) {
+  if (dt_last_sats == gps->sats_in_use && dt_last_sec == gps->tim.second &&
+      dt_last_min == gps->tim.minute && dt_last_hour == gps->tim.hour &&
+      dt_last_day == gps->date.day) {
     return;
   }
 
-  bool first_fix = (last_sats == 0 || last_sats == -1);
-  last_sats = gps->sats_in_use;
-  last_sec = gps->tim.second;
-  last_min = gps->tim.minute;
-  last_hour = gps->tim.hour;
-  last_day = gps->date.day;
+  bool first_fix = (dt_last_sats == 0 || dt_last_sats == -1);
+  dt_last_sats = gps->sats_in_use;
+  dt_last_sec = gps->tim.second;
+  dt_last_min = gps->tim.minute;
+  dt_last_hour = gps->tim.hour;
+  dt_last_day = gps->date.day;
 
   if (first_fix) {
     oled_screen_clear();
@@ -181,16 +211,11 @@ static void gps_screens_update_date_and_time(gps_t* gps) {
 }
 
 static void gps_screens_update_location(gps_t* gps) {
-  static int last_sats = -1;
-  static float last_lat = -999.0f;
-  static float last_lon = -999.0f;
-  static float last_alt = -999.0f;
-
   if (gps == NULL || gps->sats_in_use == 0) {
-    if (last_sats == 0) {
+    if (loc_last_sats == 0) {
       return;
     }
-    last_sats = 0;
+    loc_last_sats = 0;
     oled_screen_clear_buffer();
     oled_screen_display_text_center("Location", 0, OLED_DISPLAY_NORMAL);
     oled_screen_display_text_center("Searching...", 3, OLED_DISPLAY_NORMAL);
@@ -198,18 +223,18 @@ static void gps_screens_update_location(gps_t* gps) {
     return;
   }
 
-  if (last_sats == gps->sats_in_use &&
-      fabsf(last_lat - gps->latitude) < 0.00001f &&
-      fabsf(last_lon - gps->longitude) < 0.00001f &&
-      fabsf(last_alt - gps->altitude) < 0.1f) {
+  if (loc_last_sats == gps->sats_in_use &&
+      fabsf(loc_last_lat - gps->latitude) < 0.00001f &&
+      fabsf(loc_last_lon - gps->longitude) < 0.00001f &&
+      fabsf(loc_last_alt - gps->altitude) < 0.1f) {
     return;
   }
 
-  bool first_fix = (last_sats == 0 || last_sats == -1);
-  last_sats = gps->sats_in_use;
-  last_lat = gps->latitude;
-  last_lon = gps->longitude;
-  last_alt = gps->altitude;
+  bool first_fix = (loc_last_sats == 0 || loc_last_sats == -1);
+  loc_last_sats = gps->sats_in_use;
+  loc_last_lat = gps->latitude;
+  loc_last_lon = gps->longitude;
+  loc_last_alt = gps->altitude;
 
   if (first_fix) {
     oled_screen_clear();
@@ -444,16 +469,14 @@ void gps_screens_stop_route_recording() {
     ESP_LOGI(TAG, "Route recording stopped, SD card unmounted");
   }
   xSemaphoreGive(route_mutex);
+  gps_module_stop_read();
 }
 
 static void gps_screens_update_speed(gps_t* gps) {
-  static int last_sats = -1;
-  static float last_spd = -999.0f;
-
   if (gps == NULL || gps->sats_in_use == 0) {
-    if (last_sats == 0)
+    if (spd_last_sats == 0)
       return;
-    last_sats = 0;
+    spd_last_sats = 0;
     oled_screen_clear_buffer();
     oled_screen_display_text_center("Speed", 0, OLED_DISPLAY_NORMAL);
     oled_screen_display_text_center("Searching...", 3, OLED_DISPLAY_NORMAL);
@@ -461,13 +484,14 @@ static void gps_screens_update_speed(gps_t* gps) {
     return;
   }
 
-  if (last_sats == gps->sats_in_use && fabsf(last_spd - gps->speed) < 0.05f) {
+  if (spd_last_sats == gps->sats_in_use &&
+      fabsf(spd_last_spd - gps->speed) < 0.05f) {
     return;
   }
 
-  bool first_fix = (last_sats == 0 || last_sats == -1);
-  last_sats = gps->sats_in_use;
-  last_spd = gps->speed;
+  bool first_fix = (spd_last_sats == 0 || spd_last_sats == -1);
+  spd_last_sats = gps->sats_in_use;
+  spd_last_spd = gps->speed;
 
   if (first_fix) {
     oled_screen_clear();
@@ -483,9 +507,53 @@ static void gps_screens_update_speed(gps_t* gps) {
 }
 
 void gps_screens_show_waiting_signal() {
+  char source_line[24];
   oled_screen_clear_buffer();
   oled_screen_display_text_center("Waiting Signal", 0, OLED_DISPLAY_NORMAL);
+  if (gps_hw_is_external()) {
+    snprintf(source_line, sizeof(source_line), "Ext J2 %" PRIu32,
+             gps_hw_get_baudrate());
+    oled_screen_display_text_center(source_line, 3, OLED_DISPLAY_NORMAL);
+  } else {
+    oled_screen_display_text_center("Internal GPS", 3, OLED_DISPLAY_NORMAL);
+  }
   oled_screen_display_show();
+}
+
+static void external_radio_handler(uint8_t option) {
+  gps_hw_set_external(option == 1);
+  gps_module_restart_scan();
+}
+
+static void gps_screens_show_external(void) {
+  general_radio_selection_menu_t settings = {0};
+  settings.banner = "External GPS";
+  settings.options = external_options;
+  settings.options_count = sizeof(external_options) / sizeof(char*);
+  settings.select_cb = external_radio_handler;
+  settings.style = RADIO_SELECTION_OLD_STYLE;
+  settings.exit_cb = gps_screens_show_config;
+  settings.current_option = gps_hw_is_external() ? 1 : 0;
+  general_radio_selection(settings);
+}
+
+static void baudrate_radio_handler(uint8_t option) {
+  gps_hw_set_baud_index(option);
+  if (gps_hw_is_external()) {
+    gps_module_restart_scan();
+  }
+}
+
+static void gps_screens_show_baudrate(void) {
+  general_radio_selection_menu_t settings = {0};
+  settings.banner = "Baudrate";
+  settings.options = baudrate_options;
+  settings.options_count = sizeof(baudrate_options) / sizeof(char*);
+  settings.select_cb = baudrate_radio_handler;
+  settings.style = RADIO_SELECTION_OLD_STYLE;
+  settings.exit_cb = gps_screens_show_config;
+  settings.current_option = gps_hw_get_baud_index();
+  general_radio_selection(settings);
 }
 
 static void agnss_radio_handler(uint8_t option) {
@@ -561,6 +629,12 @@ static void gps_screens_show_urate(void) {
 static void config_main_handler(uint8_t option) {
   last_config_selection = option;
   switch (option) {
+    case CONFIG_EXTERNAL:
+      gps_screens_show_external();
+      break;
+    case CONFIG_BAUDRATE:
+      gps_screens_show_baudrate();
+      break;
     case CONFIG_AGNSS:
       gps_screens_show_agnss();
       break;
@@ -580,8 +654,14 @@ static void config_main_handler(uint8_t option) {
 
 void gps_screens_show_config(void) {
   general_submenu_menu_t main = {0};
+  uint8_t count = gps_hw_is_external()
+                      ? 2
+                      : (uint8_t) (sizeof(config_menu_options) / sizeof(char*));
+  if (last_config_selection >= count) {
+    last_config_selection = 0;
+  }
   main.options = config_menu_options;
-  main.options_count = sizeof(config_menu_options) / sizeof(char*);
+  main.options_count = count;
   main.select_cb = config_main_handler;
   main.selected_option = last_config_selection;
   main.exit_cb = menus_module_exit_app;
