@@ -187,6 +187,28 @@ const epd_bitmap_t minino_baby_dragon_bitmap = {
     .height = 32,
 };
 
+#if CONFIG_SCREEN_SAVER_RF_VILLAGE
+  #include "rf_village_bitmaps.h"
+const epd_bitmap_t rf_village_bitmap = {
+    .idx = MININO_RF_VILLAGE,
+    .name = "RFVillage Mx",
+    .bitmap = rf_village_frame_0,
+    .width = RF_VILLAGE_WIDTH,
+    .height = RF_VILLAGE_HEIGHT,
+};
+#endif
+
+#if CONFIG_SCREEN_SAVER_CAT_FACE
+  #include "cat_face_bitmaps.h"
+const epd_bitmap_t cat_face_bitmap = {
+    .idx = MININO_CAT_FACE,
+    .name = "Cat Face",
+    .bitmap = cat_face_frame_open,
+    .width = CAT_FACE_WIDTH,
+    .height = CAT_FACE_HEIGHT,
+};
+#endif
+
 const unsigned char michi_punch_1[] = {
     0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
     0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x04, 0x00, 0x00,
@@ -237,7 +259,14 @@ const epd_bitmap_t* screen_savers[] = {
 #if CONFIG_SCREEN_SAVER_BABY_DRAGON
     &minino_baby_dragon_bitmap,
 #endif
+#if CONFIG_SCREEN_SAVER_RF_VILLAGE
+    &rf_village_bitmap,
+#endif
+#if CONFIG_SCREEN_SAVER_CAT_FACE
+    &cat_face_bitmap,
+#endif
 };
 
-char* epd_bitmaps_list[] = {"Letters",   "Face",        "PwnLabs", "EC",
-                            "Mini face", "Baby Dragon", NULL};
+char* epd_bitmaps_list[] = {"Letters",      "Face",      "PwnLabs",
+                            "EC",           "Mini face", "Baby Dragon",
+                            "RFVillage Mx", "Cat Face",  NULL};
