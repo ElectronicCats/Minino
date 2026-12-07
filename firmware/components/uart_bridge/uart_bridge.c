@@ -4,6 +4,7 @@
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "soc/uart_pins.h"
 
 static const char* TAG = "uart_bridge";
 
@@ -31,7 +32,7 @@ esp_err_t uart_bridge_begin(uart_config_t uart_config, int buffer_size) {
     return err;
   }
 
-  err = uart_set_pin(UART_NUM_0, UART_PIN_NO_CHANGE, UART_PIN_NO_CHANGE,
+  err = uart_set_pin(UART_NUM_0, U0TXD_GPIO_NUM, U0RXD_GPIO_NUM,
                      UART_PIN_NO_CHANGE, UART_PIN_NO_CHANGE);
   if (err != ESP_OK) {
     ESP_LOGE(TAG, "Failed to set UART pins (error code: %d)", err);
