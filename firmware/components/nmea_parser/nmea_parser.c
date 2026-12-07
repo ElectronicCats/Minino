@@ -553,6 +553,11 @@ static esp_err_t gps_decode(esp_gps_t* esp_gps, size_t len) {
       esp_gps->item_str[0] = '\0';
       esp_gps->item_num++;
     }
+    /* Ignore LF characters (CRLF framing across fragmented UART reads) */
+    else if (*d == '\n') {
+      d++;
+      continue;
+    }
     /* End of statement */
     else if (*d == '\r') {
       /* Convert received CRC from string (hex) to number */
@@ -577,7 +582,7 @@ static esp_err_t gps_decode(esp_gps_t* esp_gps, size_t len) {
 #endif
 #if CONFIG_NMEA_STATEMENT_GSV
           case STATEMENT_GSV:
-            if (esp_gps->sat_count > 0 &&
+            if (esp_gps->sat_count == 0 ||
                 esp_gps->sat_num == esp_gps->sat_count) {
               esp_gps->parsed_statement |= 1 << STATEMENT_GSV;
             }
@@ -599,10 +604,16 @@ static esp_err_t gps_decode(esp_gps_t* esp_gps, size_t len) {
           default:
             break;
         }
-        /* Check if all statements have been parsed */
-        if (esp_gps->all_statements != 0 &&
-            (((esp_gps->parsed_statement) & esp_gps->all_statements) ==
-             esp_gps->all_statements)) {
+        /* Emit GPS_UPDATE on RMC (present in all standard NMEA receivers and
+           refreshes both UTC time and date) or once all configured statements
+           have been parsed. Avoids blocking external GPS receivers that omit
+           optional sentences (e.g. GLL/VTG) or report 0 satellites indoors. */
+        bool cycle_complete =
+            (esp_gps->all_statements != 0 &&
+             ((esp_gps->parsed_statement & esp_gps->all_statements) ==
+              esp_gps->all_statements));
+        bool primary_ready = (esp_gps->cur_statement == STATEMENT_RMC);
+        if (cycle_complete || primary_ready) {
           esp_gps->parsed_statement = 0;
           /* Call user callback to notify that GPS information has been updated
            */
@@ -786,9 +797,8 @@ nmea_parser_handle_t nmea_parser_init(const nmea_parser_config_t* config) {
     ESP_LOGE(TAG, "config uart parameter failed");
     goto err_uart_config;
   }
-  if (uart_set_pin(esp_gps->uart_port, CONFIG_NMEA_PARSER_UART_TXD,
-                   config->uart.rx_pin, UART_PIN_NO_CHANGE,
-                   UART_PIN_NO_CHANGE) != ESP_OK) {
+  if (uart_set_pin(esp_gps->uart_port, config->uart.tx_pin, config->uart.rx_pin,
+                   UART_PIN_NO_CHANGE, UART_PIN_NO_CHANGE) != ESP_OK) {
     ESP_LOGE(TAG, "config uart gpio failed");
     goto err_uart_config;
   }
@@ -799,6 +809,7 @@ nmea_parser_handle_t nmea_parser_init(const nmea_parser_config_t* config) {
     ESP_LOGE(TAG, "install uart driver failed");
     goto err_uart_install;
   }
+  uart_flush_input(esp_gps->uart_port);
 
   /* Create NMEA Parser task - will use UART DMA mode */
   esp_err_t err = task_manager_create(

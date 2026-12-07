@@ -435,3 +435,57 @@ TEST_CASE("handle noise and garbage before statement", "[nmea]") {
 
   nmea_parser_deinit(hdl);
 }
+
+TEST_CASE("RMC statement alone triggers GPS_UPDATE for external GPS modules",
+          "[nmea]") {
+  nmea_parser_handle_t hdl = create_test_parser();
+  TEST_ASSERT_NOT_NULL(hdl);
+
+  const char* rmc =
+      "$GPRMC,083559,A,4717.11437,N,00833.91522,E,0.004,77.52,091204,003.1,W*"
+      "69\r\n";
+  esp_err_t err = nmea_parser_decode(hdl, rmc, strlen(rmc));
+  TEST_ASSERT_EQUAL(ESP_OK, err);
+  TEST_ASSERT_TRUE(s_update_called);
+  TEST_ASSERT_TRUE(s_last_gps.valid);
+
+  nmea_parser_deinit(hdl);
+}
+
+TEST_CASE("fragmented 9600-baud NMEA stream with CRLF triggers GPS_UPDATE",
+          "[nmea]") {
+  nmea_parser_handle_t hdl = create_test_parser();
+  TEST_ASSERT_NOT_NULL(hdl);
+
+  const char* part1 = "$GPGGA,123519.00,4807.038,N,01131.000,";
+  const char* part2 = "E,1,08,0.9,545.4,M,46.9,M,,*47\r\n$GPRMC,123519,A,";
+  const char* part3 =
+      "4807.038,N,01131.000,E,022.4,084.4,230394,003.1,W*6A\r\n";
+
+  TEST_ASSERT_EQUAL(ESP_OK, nmea_parser_decode(hdl, part1, strlen(part1)));
+  TEST_ASSERT_FALSE(s_update_called);
+  TEST_ASSERT_EQUAL(ESP_OK, nmea_parser_decode(hdl, part2, strlen(part2)));
+  TEST_ASSERT_FALSE(s_update_called);
+  TEST_ASSERT_EQUAL(ESP_OK, nmea_parser_decode(hdl, part3, strlen(part3)));
+  TEST_ASSERT_TRUE(s_update_called);
+  TEST_ASSERT_EQUAL_UINT8(8, s_last_gps.sats_in_use);
+  TEST_ASSERT_TRUE(s_last_gps.valid);
+
+  nmea_parser_deinit(hdl);
+}
+
+TEST_CASE("indoor zero-satellite GSV and RMC still trigger GPS_UPDATE",
+          "[nmea]") {
+  nmea_parser_handle_t hdl = create_test_parser();
+  TEST_ASSERT_NOT_NULL(hdl);
+
+  const char* indoor =
+      "$GPGSV,1,1,00*79\r\n"
+      "$GPRMC,123519,V,,,,,,,23,*11\r\n";
+  TEST_ASSERT_EQUAL(ESP_OK, nmea_parser_decode(hdl, indoor, strlen(indoor)));
+  TEST_ASSERT_TRUE(s_update_called);
+  TEST_ASSERT_FALSE(s_last_gps.valid);
+  TEST_ASSERT_EQUAL_UINT8(0, s_last_gps.sats_in_use);
+
+  nmea_parser_deinit(hdl);
+}
