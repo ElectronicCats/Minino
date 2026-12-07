@@ -5,6 +5,7 @@
 #include "surv_ie.h"
 #include <stdlib.h>
 #include <string.h>
+#include "surv_types.h"
 
 #define VEN SURV_IE_VENDOR_TAG
 
@@ -59,6 +60,89 @@ int surv_ie_is_wildcard_probe(const uint8_t* ies, int len) {
     len -= elen + 2;
   }
   return -1;
+}
+
+void surv_ie_parse_mgmt_info(const uint8_t* ies,
+                             int len,
+                             uint16_t cap_info,
+                             char ssid_out[33],
+                             uint8_t* auth_out) {
+  if (ssid_out != NULL) {
+    ssid_out[0] = '\0';
+  }
+  if (auth_out != NULL) {
+    *auth_out = SURV_AUTH_UNKNOWN;
+  }
+  if (ies == NULL || len < 2) {
+    return;
+  }
+
+  bool has_rsn = false;
+  bool has_wpa = false;
+  bool has_sae = false;
+  int i = 0;
+
+  while (i + 2 <= len) {
+    uint8_t id = ies[i];
+    int elen = (int) ies[i + 1];
+    if (i + 2 + elen > len) {
+      break;
+    }
+    const uint8_t* data = ies + i + 2;
+
+    if (id == SURV_IE_SSID_TAG && ssid_out != NULL && ssid_out[0] == '\0' &&
+        elen > 0) {
+      int copy_len = elen < SURV_SSID_MAX ? elen : SURV_SSID_MAX;
+      for (int k = 0; k < copy_len; k++) {
+        uint8_t ch = data[k];
+        if (ch < 0x20 || ch > 0x7e || ch == ',' || ch == '"') {
+          ssid_out[k] = '_';
+        } else {
+          ssid_out[k] = (char) ch;
+        }
+      }
+      ssid_out[copy_len] = '\0';
+    } else if (id == 48 && elen >= 2) {
+      has_rsn = true;
+      if (elen >= 8) {
+        uint16_t pcnt = (uint16_t) data[6] | ((uint16_t) data[7] << 8);
+        int akm_off = 8 + (int) pcnt * 4;
+        if (akm_off >= 8 && akm_off + 2 <= elen) {
+          uint16_t acnt =
+              (uint16_t) data[akm_off] | ((uint16_t) data[akm_off + 1] << 8);
+          int pos = akm_off + 2;
+          for (uint16_t a = 0; a < acnt && pos + 4 <= elen; a++, pos += 4) {
+            if (data[pos] == 0x00 && data[pos + 1] == 0x0f &&
+                data[pos + 2] == 0xac && data[pos + 3] == 0x08) {
+              has_sae = true;
+            }
+          }
+        }
+      }
+    } else if (id == SURV_IE_VENDOR_TAG && elen >= 4 && data[0] == 0x00 &&
+               data[1] == 0x50 && data[2] == 0xf2 && data[3] == 0x01) {
+      has_wpa = true;
+    }
+
+    i += 2 + elen;
+  }
+
+  if (auth_out != NULL) {
+    bool privacy = (cap_info & 0x0010u) != 0;
+    if (!privacy) {
+      *auth_out = SURV_AUTH_OPEN;
+    } else if (has_sae && has_rsn) {
+      *auth_out = SURV_AUTH_WPA3_PSK;
+    } else if (has_rsn && has_wpa) {
+      *auth_out = SURV_AUTH_WPA_WPA2_PSK;
+    } else if (has_rsn) {
+      *auth_out = SURV_AUTH_WPA2_PSK;
+    } else if (has_wpa) {
+      *auth_out = SURV_AUTH_WPA_PSK;
+    } else {
+      *auth_out = SURV_AUTH_WEP;
+    }
+  }
 }
 
 // --- Field patches from flock-you -------------------------------------------
