@@ -58,18 +58,19 @@ static char* row_buffer_alloc(const general_radio_selection_t* ctx) {
    with selected_option == 36 and 37 entries reached index 37) and the garbage
    pointer that followed was then dereferenced by sprintf("%s"). */
 static uint8_t first_visible_option(const general_radio_selection_t* ctx,
-                                    uint8_t items_offset) {
-  if (ctx->options_count == 0) {
+                                    uint8_t items_offset,
+                                    uint8_t window) {
+  if (ctx->options_count == 0 || window == 0) {
     return 0;
   }
-  uint8_t window = MIN(ctx->options_count, MAX_OPTIONS_NUM - 1);
-  uint8_t last = ctx->options_count - 1;
-  uint8_t first = (ctx->selected_option >= window)
-                      ? (uint8_t) (ctx->selected_option - window + 1)
-                      : 0;
-  first = MIN(first, last);
-  first = MAX(first, items_offset);
-  if ((uint32_t) first + window > ctx->options_count) {
+  uint8_t first = items_offset;
+  if (ctx->selected_option >= (uint16_t) first + window) {
+    first = (uint8_t) (ctx->selected_option - window + 1);
+  }
+  if (ctx->selected_option < first) {
+    first = ctx->selected_option;
+  }
+  if ((uint16_t) first + window > ctx->options_count) {
     first = (ctx->options_count > window)
                 ? (uint8_t) (ctx->options_count - window)
                 : 0;
@@ -82,9 +83,9 @@ static void list_radio_options_old_style() {
   if (ctx == NULL) {
     return;
   }
-  static uint8_t items_offset = 0;
-  uint8_t first = first_visible_option(ctx, items_offset);
-  items_offset = first;
+  uint8_t window = MIN(ctx->options_count, MAX_OPTIONS_NUM - ITEMOFFSET);
+  uint8_t first = first_visible_option(ctx, ctx->items_offset, window);
+  ctx->items_offset = first;
 
   char* str = row_buffer_alloc(ctx);
   if (!str) {
@@ -93,7 +94,6 @@ static void list_radio_options_old_style() {
   }
   oled_screen_clear_buffer();
   oled_screen_display_text(ctx->banner, 0, 0, OLED_DISPLAY_NORMAL);
-  uint8_t window = MIN(ctx->options_count, MAX_OPTIONS_NUM - 1);
   for (uint8_t i = 0; i < window; i++) {
     uint8_t idx = (uint8_t) (first + i);
     if (idx >= ctx->options_count) {
@@ -115,9 +115,9 @@ static void list_radio_options_new_style() {
   if (ctx == NULL) {
     return;
   }
-  static uint8_t items_offset = 0;
-  uint8_t first = first_visible_option(ctx, items_offset);
-  items_offset = first;
+  uint8_t window = MIN(ctx->options_count, MAX_OPTIONS_NUM - 2);
+  uint8_t first = first_visible_option(ctx, ctx->items_offset, window);
+  ctx->items_offset = first;
 
   char* str = row_buffer_alloc(ctx);
   if (!str) {
@@ -126,9 +126,9 @@ static void list_radio_options_new_style() {
   }
   oled_screen_clear_buffer();
   oled_screen_display_text(ctx->banner, 0, 0, OLED_DISPLAY_NORMAL);
-  oled_screen_display_bitmap(minino_face, 0, (ctx->selected_option + 2) * 8, 8,
-                             8, OLED_DISPLAY_NORMAL);
-  uint8_t window = MIN(ctx->options_count, MAX_OPTIONS_NUM - 1);
+  uint8_t cursor_row = (uint8_t) (ctx->selected_option - first);
+  oled_screen_display_bitmap(minino_face, 0, (cursor_row + 2) * 8, 8, 8,
+                             OLED_DISPLAY_NORMAL);
   for (uint8_t i = 0; i < window; i++) {
     uint8_t idx = (uint8_t) (first + i);
     if (idx >= ctx->options_count) {

@@ -18,6 +18,7 @@ typedef struct {
   const char** options;
   char* banner;
   uint8_t current_option;
+  uint8_t items_offset;
   radio_selection_handler_t select_cb;
   radio_selection_exit_callback_t exit_cb;
 } general_radio_selection_t;
