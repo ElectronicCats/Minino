@@ -909,7 +909,13 @@ menu "General project"
 						default y
 				config SCREEN_SAVER_BABY_DRAGON
 						bool "Baby Dragon"
-						default y									
+						default y
+				config SCREEN_SAVER_RF_VILLAGE
+						bool "RFVillage Mx"
+						default y
+				config SCREEN_SAVER_CAT_FACE
+						bool "Cat Face"
+						default y
 			endmenu
 
 		endmenu
