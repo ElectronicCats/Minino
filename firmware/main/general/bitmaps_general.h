@@ -11,6 +11,7 @@ typedef enum {
   MININO_ELECTRONICCATS,
   MININO_FACE_MINI,
   MININO_BABY_DRAGON,
+  MININO_RF_VILLAGE,
   MININO_COUNT
 } epd_bitmap_type_t;
 
@@ -171,6 +172,10 @@ extern const epd_bitmap_t minino_electroniccats_logo;
 
 extern const epd_bitmap_t minino_baby_dragon_bitmap;
 
+  #if CONFIG_SCREEN_SAVER_RF_VILLAGE
+extern const epd_bitmap_t rf_village_bitmap;
+  #endif
+
 // 'pixil-frame-0', 32x32px
 extern const unsigned char michi_punch_1[];
 
@@ -181,13 +186,14 @@ extern const unsigned char* punch_animation[2];
 
   /* Number of screen savers compiled in. The array size is config-dependent, so
      it cannot be recovered with sizeof() from a declaration. */
-  #define SCREEN_SAVERS_COUNT                  \
-    ((CONFIG_SCREEN_SAVER_LETTERS ? 1 : 0) +   \
-     (CONFIG_SCREEN_SAVER_FACE ? 1 : 0) +      \
-     (CONFIG_SCREEN_SAVER_PWNLABS ? 1 : 0) +   \
-     (CONFIG_SCREEN_SAVER_EC ? 1 : 0) +        \
-     (CONFIG_SCREEN_SAVER_MINI_FACE ? 1 : 0) + \
-     (CONFIG_SCREEN_SAVER_BABY_DRAGON ? 1 : 0))
+  #define SCREEN_SAVERS_COUNT                    \
+    ((CONFIG_SCREEN_SAVER_LETTERS ? 1 : 0) +     \
+     (CONFIG_SCREEN_SAVER_FACE ? 1 : 0) +        \
+     (CONFIG_SCREEN_SAVER_PWNLABS ? 1 : 0) +     \
+     (CONFIG_SCREEN_SAVER_EC ? 1 : 0) +          \
+     (CONFIG_SCREEN_SAVER_MINI_FACE ? 1 : 0) +   \
+     (CONFIG_SCREEN_SAVER_BABY_DRAGON ? 1 : 0) + \
+     (CONFIG_SCREEN_SAVER_RF_VILLAGE ? 1 : 0))
 extern const epd_bitmap_t*
     screen_savers[SCREEN_SAVERS_COUNT ? SCREEN_SAVERS_COUNT : 1];
 
