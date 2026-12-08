@@ -180,8 +180,7 @@ static bool should_stop_flash_sniffing(int32_t sniffed_packets) {
   if (sniffed_packets >= (int32_t) max_packets) {
     ESP_LOGW(TAG,
              "Flash packet limit reached: %" PRIu32
-             " packets (calculated from %zu "
-             "bytes free)",
+             " packets (calculated from %zu bytes free)",
              max_packets, free_size);
     return true;
   }
