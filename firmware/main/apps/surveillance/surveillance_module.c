@@ -129,17 +129,31 @@ static void gui_update_task(void* arg) {
   while (s_app_running) {
     if (!s_in_help) {
       uint8_t ch = surv_radio_current_channel();
-      const char* label =
-          s_have_event ? class_to_label(s_last_event.klass) : NULL;
-      uint8_t tier = s_have_event ? s_last_event.tier : 0;
-      int8_t rssi = s_have_event ? s_last_event.rssi : 0;
-      uint8_t ev_ch = (s_have_event && s_last_event.proto == SURV_PROTO_WIFI)
-                          ? s_last_event.channel
-                          : ch;
+      surv_event_t ev_snap = {0};
+      bool have_ev = s_have_event;
+      if (have_ev) {
+        ev_snap = s_last_event;
+      }
+      const char* label = have_ev ? class_to_label(ev_snap.klass) : NULL;
+      uint8_t ev_ch =
+          (have_ev && ev_snap.proto == SURV_PROTO_WIFI) ? ev_snap.channel : ch;
+
+      bool gps_fix = false;
+      portENTER_CRITICAL(&s_gps_mux);
+      if (s_have_gps) {
+        gps_fix =
+            (s_latest_gps.valid || s_latest_gps.sats_in_use > 0) &&
+            (s_latest_gps.latitude != 0.0f || s_latest_gps.longitude != 0.0f);
+      }
+      portEXIT_CRITICAL(&s_gps_mux);
+
+      surv_log_stats_t stats = {0};
+      surveillance_log_get_stats(&stats);
 
       surveillance_screens_show_status(surv_engine_score(),
-                                       profile_name(s_profile), label, tier,
-                                       rssi, ev_ch, surv_queue_overflows());
+                                       profile_name(s_profile), label,
+                                       have_ev ? &ev_snap : NULL, ev_ch,
+                                       gps_fix, &stats, surv_queue_overflows());
     }
     vTaskDelay(pdMS_TO_TICKS(250));
   }
@@ -241,11 +255,10 @@ void surveillance_module_begin(void) {
   }
   s_active_scan = preferences_get_uchar("surv_active", 0) != 0;
 
-  // Start GPS if hardware is enabled
-  if (gps_hw_get_state()) {
-    gps_module_register_cb(surv_gps_event_cb);
-    gps_module_start_scan();
-  }
+  // Always start GPS reader (supports both internal ATGM and external J2 GPS,
+  // matching wardriving_module / warbee_module / warthread_module)
+  gps_module_register_cb(surv_gps_event_cb);
+  gps_module_start_scan();
   surveillance_log_begin();
 
   menus_module_set_app_state(true, surveillance_input_cb);
@@ -274,10 +287,8 @@ void surveillance_module_stop(void) {
   preferences_put_uchar(SURV_MUX_KEY, 0);
   surveillance_log_flush();
 
-  if (gps_hw_get_state()) {
-    gps_module_stop_read();
-    gps_module_unregister_cb();
-  }
+  gps_module_stop_read();
+  gps_module_unregister_cb();
   portENTER_CRITICAL(&s_gps_mux);
   s_have_gps = false;
   portEXIT_CRITICAL(&s_gps_mux);

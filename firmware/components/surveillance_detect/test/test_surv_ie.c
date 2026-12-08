@@ -6,6 +6,7 @@
 
 #include "surv_ie.h"
 #include "surv_test.h"
+#include "surv_types.h"
 
 // Wildcard SSID + the seven IEs of the primary Flock signature
 static const uint8_t FLOCK_IES[] = {
@@ -96,6 +97,34 @@ TEST_CASE("signature with more tokens than allowed is rejected", "[surv][ie]") {
   TEST_ASSERT_FALSE(surv_ie_add_signature(demasiados, SURV_IE_MAX_TOKS + 1));
   TEST_ASSERT_FALSE(surv_ie_add_signature(NULL, 3));
   TEST_ASSERT_FALSE(surv_ie_add_signature(demasiados, 0));
+}
+
+TEST_CASE("parses Flock simulator beacon SSID and WPA2_PSK auth mode",
+          "[surv][ie]") {
+  const uint8_t beacon_ies[] = {
+      0x00, 0x0c, 'F',  'l',  'o',  'c',  'k',  '-',  '1',  '2',
+      '3',  '4',  '5',  '6',  0x01, 0x08, 0x82, 0x84, 0x8b, 0x96,
+      0x0c, 0x12, 0x18, 0x24, 0x03, 0x01, 0x0b, 0x30, 0x14, 0x01,
+      0x00, 0x00, 0x0f, 0xac, 0x04, 0x01, 0x00, 0x00, 0x0f, 0xac,
+      0x04, 0x01, 0x00, 0x00, 0x0f, 0xac, 0x02, 0x00, 0x00,
+  };
+  char ssid[33];
+  uint8_t auth = SURV_AUTH_UNKNOWN;
+  surv_ie_parse_mgmt_info(beacon_ies, sizeof(beacon_ies), 0x0411, ssid, &auth);
+  TEST_ASSERT_EQUAL_STRING("Flock-123456", ssid);
+  TEST_ASSERT_EQUAL_UINT8(SURV_AUTH_WPA2_PSK, auth);
+}
+
+TEST_CASE("sanitizes commas and non-printable bytes in beacon SSID",
+          "[surv][ie]") {
+  const uint8_t open_ies[] = {
+      0x00, 0x09, 'F', 'l', 'o', ',', '"', '\n', 'c', 'a', 'm',
+  };
+  char ssid[33];
+  uint8_t auth = SURV_AUTH_UNKNOWN;
+  surv_ie_parse_mgmt_info(open_ies, sizeof(open_ies), 0x0401, ssid, &auth);
+  TEST_ASSERT_EQUAL_STRING("Flo___cam", ssid);
+  TEST_ASSERT_EQUAL_UINT8(SURV_AUTH_OPEN, auth);
 }
 
 // PENDING REAL CAPTURE: the tests above use a synthetic vector. The

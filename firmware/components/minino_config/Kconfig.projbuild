@@ -913,7 +913,10 @@ menu "General project"
 				config SCREEN_SAVER_RF_VILLAGE
 						bool "RFVillage Mx"
 						default y
-		endmenu
+				config SCREEN_SAVER_CAT_FACE
+						bool "Cat Face"
+						default y
+			endmenu
 
 		endmenu
 	

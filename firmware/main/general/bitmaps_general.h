@@ -12,6 +12,7 @@ typedef enum {
   MININO_FACE_MINI,
   MININO_BABY_DRAGON,
   MININO_RF_VILLAGE,
+  MININO_CAT_FACE,
   MININO_COUNT
 } epd_bitmap_type_t;
 
@@ -176,6 +177,10 @@ extern const epd_bitmap_t minino_baby_dragon_bitmap;
 extern const epd_bitmap_t rf_village_bitmap;
   #endif
 
+  #if CONFIG_SCREEN_SAVER_CAT_FACE
+extern const epd_bitmap_t cat_face_bitmap;
+  #endif
+
 // 'pixil-frame-0', 32x32px
 extern const unsigned char michi_punch_1[];
 
@@ -193,7 +198,8 @@ extern const unsigned char* punch_animation[2];
      (CONFIG_SCREEN_SAVER_EC ? 1 : 0) +          \
      (CONFIG_SCREEN_SAVER_MINI_FACE ? 1 : 0) +   \
      (CONFIG_SCREEN_SAVER_BABY_DRAGON ? 1 : 0) + \
-     (CONFIG_SCREEN_SAVER_RF_VILLAGE ? 1 : 0))
+     (CONFIG_SCREEN_SAVER_RF_VILLAGE ? 1 : 0) +  \
+     (CONFIG_SCREEN_SAVER_CAT_FACE ? 1 : 0))
 extern const epd_bitmap_t*
     screen_savers[SCREEN_SAVERS_COUNT ? SCREEN_SAVERS_COUNT : 1];
 

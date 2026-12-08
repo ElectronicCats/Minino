@@ -234,6 +234,33 @@ static void ble_gap_cb(esp_gap_ble_cb_event_t event,
             s_dbg_adv_hits++;
           }
 
+          // Extract sanitized BLE device name if advertised (0x08/0x09)
+          char ble_name[SURV_SSID_MAX + 1] = {0};
+          uint8_t adv_len = scan_rst->scan_rst.adv_data_len;
+          const uint8_t* adv = scan_rst->scan_rst.ble_adv;
+          for (uint8_t off = 0; off + 1 < adv_len;) {
+            uint8_t flen = adv[off];
+            if (flen == 0 || (uint16_t) (off + flen + 1) > adv_len) {
+              break;
+            }
+            uint8_t ad_type = adv[off + 1];
+            if ((ad_type == 0x08 || ad_type == 0x09) && flen > 1 &&
+                ble_name[0] == '\0') {
+              uint8_t nlen = (uint8_t) (flen - 1);
+              if (nlen > SURV_SSID_MAX) {
+                nlen = SURV_SSID_MAX;
+              }
+              for (uint8_t k = 0; k < nlen; k++) {
+                uint8_t ch = adv[off + 2 + k];
+                ble_name[k] = (ch < 0x20 || ch > 0x7e || ch == ',' || ch == '"')
+                                  ? '_'
+                                  : (char) ch;
+              }
+              ble_name[nlen] = '\0';
+            }
+            off = (uint8_t) (off + flen + 1);
+          }
+
           for (uint8_t i = 0; i < n; i++) {
             surv_event_t ev = {0};
             memcpy(ev.mac, scan_rst->scan_rst.bda, 6);
@@ -249,6 +276,10 @@ static void ble_gap_cb(esp_gap_ble_cb_event_t event,
             ev.rssi = scan_rst->scan_rst.rssi;
             ev.channel = 0;
             ev.proto = SURV_PROTO_BLE;
+            if (ble_name[0] != '\0') {
+              strncpy(ev.ssid, ble_name, SURV_SSID_MAX);
+              ev.ssid[SURV_SSID_MAX] = '\0';
+            }
             surv_queue_push(&ev, hits[i].points);
           }
           // If neither adv nor OUI matched, record the unknown MAC for the

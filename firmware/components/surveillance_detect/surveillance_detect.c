@@ -9,6 +9,7 @@
 // scoring engine, deduplication, user callbacks) runs in the surv_engine
 // task, which drains the queue.
 #include "surveillance_detect.h"
+#include <stdlib.h>
 #include <string.h>
 #include "esp_timer.h"
 #include "esp_wifi.h"
@@ -31,7 +32,7 @@ typedef struct {
   uint8_t points;
 } surv_qitem_t;
 
-static surv_qitem_t s_queue[SURV_QUEUE_LEN];
+static surv_qitem_t* s_queue = NULL;
 static volatile uint8_t s_q_head, s_q_tail;
 static volatile uint32_t s_overflows;
 static portMUX_TYPE s_q_mux = portMUX_INITIALIZER_UNLOCKED;
@@ -40,26 +41,30 @@ bool surv_queue_push(const surv_event_t* ev, uint8_t points) {
   bool ok = false;
   if (xPortInIsrContext()) {
     portENTER_CRITICAL_ISR(&s_q_mux);
-    uint8_t next = (uint8_t) ((s_q_head + 1) % SURV_QUEUE_LEN);
-    if (next != s_q_tail) {
-      s_queue[s_q_head].ev = *ev;
-      s_queue[s_q_head].points = points;
-      s_q_head = next;
-      ok = true;
-    } else {
-      s_overflows++;
+    if (s_queue != NULL) {
+      uint8_t next = (uint8_t) ((s_q_head + 1) % SURV_QUEUE_LEN);
+      if (next != s_q_tail) {
+        s_queue[s_q_head].ev = *ev;
+        s_queue[s_q_head].points = points;
+        s_q_head = next;
+        ok = true;
+      } else {
+        s_overflows++;
+      }
     }
     portEXIT_CRITICAL_ISR(&s_q_mux);
   } else {
     portENTER_CRITICAL(&s_q_mux);
-    uint8_t next = (uint8_t) ((s_q_head + 1) % SURV_QUEUE_LEN);
-    if (next != s_q_tail) {
-      s_queue[s_q_head].ev = *ev;
-      s_queue[s_q_head].points = points;
-      s_q_head = next;
-      ok = true;
-    } else {
-      s_overflows++;
+    if (s_queue != NULL) {
+      uint8_t next = (uint8_t) ((s_q_head + 1) % SURV_QUEUE_LEN);
+      if (next != s_q_tail) {
+        s_queue[s_q_head].ev = *ev;
+        s_queue[s_q_head].points = points;
+        s_q_head = next;
+        ok = true;
+      } else {
+        s_overflows++;
+      }
     }
     portEXIT_CRITICAL(&s_q_mux);
   }
@@ -107,6 +112,12 @@ void IRAM_ATTR wifi_sniffer_cb(void* buf, wifi_promiscuous_pkt_type_t type) {
   ev.channel = p->rx_ctrl.channel;
   ev.proto = SURV_PROTO_WIFI;
 
+  // Parse Beacon (subtype 8) / Probe Response (subtype 5) SSID & AuthMode
+  if (is_mgmt && (subtype == 8 || subtype == 5) && len > 36) {
+    uint16_t cap = (uint16_t) pl[34] | ((uint16_t) pl[35] << 8);
+    surv_ie_parse_mgmt_info(pl + 36, len - 36, cap, ev.ssid, &ev.authmode);
+  }
+
   // Tier 3/4: wildcard SSID probe request from a known OUI.
   if (is_mgmt && subtype == 4 && len > 24) {
     const surv_oui_entry_t* e = surv_match_oui(addr2);
@@ -148,6 +159,18 @@ void IRAM_ATTR wifi_sniffer_cb(void* buf, wifi_promiscuous_pkt_type_t type) {
     return;
   }
 
+  // Tier 0: SSID keyword match on Beacon / Probe Response frames.
+  if (ev.ssid[0] != '\0') {
+    const surv_kw_entry_t* kw = surv_match_ssid(ev.ssid);
+    if (kw != NULL) {
+      memcpy(ev.mac, addr2, 6);
+      ev.klass = kw->klass;
+      ev.tier = SURV_TIER_SSID;
+      surv_queue_push(&ev, kw->points);
+      return;
+    }
+  }
+
   // Tier 1: OUI in addr1 or addr3. Echoes, prone to false positives.
   const surv_oui_entry_t* e1 = surv_match_oui(addr1);
   if (e1 == NULL && is_mgmt) {
@@ -178,11 +201,17 @@ static void engine_task(void* arg) {
     uint32_t now = (uint32_t) (esp_timer_get_time() / 1000);
     while (s_q_tail != s_q_head) {
       surv_qitem_t item;
+      bool has_item = false;
       portENTER_CRITICAL(&s_q_mux);
-      item = s_queue[s_q_tail];
-      s_q_tail = (uint8_t) ((s_q_tail + 1) % SURV_QUEUE_LEN);
+      if (s_queue != NULL && s_q_tail != s_q_head) {
+        item = s_queue[s_q_tail];
+        s_q_tail = (uint8_t) ((s_q_tail + 1) % SURV_QUEUE_LEN);
+        has_item = true;
+      }
       portEXIT_CRITICAL(&s_q_mux);
-      surv_engine_submit(&item.ev, item.points, now);
+      if (has_item) {
+        surv_engine_submit(&item.ev, item.points, now);
+      }
     }
     surv_engine_tick(now);
     vTaskDelay(pdMS_TO_TICKS(100));
@@ -204,14 +233,26 @@ static esp_err_t surv_begin_common(surv_profile_t profile, bool active_scan) {
   surv_match_init();
   surv_engine_reset();
   surv_engine_register_emit_cb(engine_emit);
+  surv_qitem_t* q = calloc(SURV_QUEUE_LEN, sizeof(surv_qitem_t));
+  if (q == NULL) {
+    return ESP_ERR_NO_MEM;
+  }
+  portENTER_CRITICAL(&s_q_mux);
+  s_queue = q;
   s_q_head = 0;
   s_q_tail = 0;
   s_overflows = 0;
+  portEXIT_CRITICAL(&s_q_mux);
+
   radio_selector_set_surveillance();
   s_running = true;
   if (xTaskCreate(engine_task, "surv_engine", 8192, NULL, 5, &s_engine_task) !=
       pdPASS) {
     s_running = false;
+    portENTER_CRITICAL(&s_q_mux);
+    free(s_queue);
+    s_queue = NULL;
+    portEXIT_CRITICAL(&s_q_mux);
     return ESP_ERR_NO_MEM;
   }
   return ESP_OK;
@@ -254,6 +295,13 @@ void surv_stop(void) {
   while (s_engine_task != NULL) {
     vTaskDelay(pdMS_TO_TICKS(10));
   }
+  portENTER_CRITICAL(&s_q_mux);
+  surv_qitem_t* q = s_queue;
+  s_queue = NULL;
+  s_q_head = 0;
+  s_q_tail = 0;
+  portEXIT_CRITICAL(&s_q_mux);
+  free(q);
 }
 
 void surv_register_cb(surv_detect_cb_t cb) {

@@ -1077,22 +1077,13 @@ static const unsigned char rf_village_frame_11[] = {
 };
 
 static const unsigned char* const rf_village_frames[] = {
-    rf_village_frame_0,
-    rf_village_frame_1,
-    rf_village_frame_2,
-    rf_village_frame_3,
-    rf_village_frame_4,
-    rf_village_frame_5,
-    rf_village_frame_6,
-    rf_village_frame_7,
-    rf_village_frame_8,
-    rf_village_frame_9,
-    rf_village_frame_10,
-    rf_village_frame_11,
+    rf_village_frame_0, rf_village_frame_1,  rf_village_frame_2,
+    rf_village_frame_3, rf_village_frame_4,  rf_village_frame_5,
+    rf_village_frame_6, rf_village_frame_7,  rf_village_frame_8,
+    rf_village_frame_9, rf_village_frame_10, rf_village_frame_11,
 };
 
 static const uint32_t rf_village_durations_ms[] = {
-    330, 330, 330, 330, 330, 330, 330, 330, 330, 330, 330, 330
-};
+    330, 330, 330, 330, 330, 330, 330, 330, 330, 330, 330, 330};
 
 #endif  // RF_VILLAGE_H

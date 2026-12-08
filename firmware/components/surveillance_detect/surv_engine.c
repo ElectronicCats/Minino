@@ -10,6 +10,7 @@
 #include <string.h>
 
 #define SURV_MAX_DEVICES 80
+#define SURV_META_MAX    16
 #define SURV_DECAY_MS    60000u
 #define SURV_RESCORE_MS  120000u
 #define SURV_DEDUPE_MS   5000u
@@ -22,7 +23,16 @@ typedef struct {
   bool used;
 } surv_dev_t;
 
+typedef struct {
+  uint8_t mac[6];
+  uint8_t authmode;
+  char ssid[SURV_SSID_MAX + 1];
+  bool used;
+} surv_meta_t;
+
 static surv_dev_t s_devs[SURV_MAX_DEVICES];
+static surv_meta_t s_meta[SURV_META_MAX];
+static uint8_t s_meta_next;
 static uint16_t s_dev_count;
 static uint32_t s_class_scored_ms[SURV_CLASS_MAX];
 static bool s_class_seen[SURV_CLASS_MAX];
@@ -51,8 +61,10 @@ static surv_track_t s_track[SURV_TRACK_MAX];
 
 void surv_engine_reset(void) {
   memset(s_devs, 0, sizeof(s_devs));
+  memset(s_meta, 0, sizeof(s_meta));
   memset(s_class_scored_ms, 0, sizeof(s_class_scored_ms));
   memset(s_class_seen, 0, sizeof(s_class_seen));
+  s_meta_next = 0;
   s_dev_count = 0;
   s_score = 0;
   s_last_decay_ms = 0;
@@ -83,6 +95,28 @@ static surv_dev_t* find_or_add(const uint8_t mac[6]) {
   return d;
 }
 
+static surv_meta_t* find_meta(const uint8_t mac[6]) {
+  for (uint8_t i = 0; i < SURV_META_MAX; i++) {
+    if (s_meta[i].used && memcmp(s_meta[i].mac, mac, 6) == 0) {
+      return &s_meta[i];
+    }
+  }
+  return NULL;
+}
+
+static surv_meta_t* get_or_alloc_meta(const uint8_t mac[6]) {
+  surv_meta_t* m = find_meta(mac);
+  if (m != NULL) {
+    return m;
+  }
+  m = &s_meta[s_meta_next];
+  s_meta_next = (uint8_t) ((s_meta_next + 1) % SURV_META_MAX);
+  memset(m, 0, sizeof(*m));
+  memcpy(m->mac, mac, 6);
+  m->used = true;
+  return m;
+}
+
 uint8_t surv_engine_best_tier(const uint8_t mac[6]) {
   for (uint16_t i = 0; i < s_dev_count; i++) {
     if (memcmp(s_devs[i].mac, mac, 6) == 0) {
@@ -103,19 +137,47 @@ void surv_engine_submit(const surv_event_t* ev,
     return;
   }
 
-  surv_dev_t* d = find_or_add(ev->mac);
-  bool tier_up = (d != NULL) && (ev->tier > d->best_tier);
+  surv_event_t enriched = *ev;
+  surv_dev_t* d = find_or_add(enriched.mac);
+  bool tier_up = (d != NULL) && (enriched.tier > d->best_tier);
   if (d != NULL && tier_up) {
-    d->best_tier = ev->tier;
+    d->best_tier = enriched.tier;
+  }
+
+  if (enriched.ssid[0] != '\0' || enriched.authmode != SURV_AUTH_UNKNOWN) {
+    surv_meta_t* m = get_or_alloc_meta(enriched.mac);
+    if (enriched.ssid[0] != '\0') {
+      strncpy(m->ssid, enriched.ssid, SURV_SSID_MAX);
+      m->ssid[SURV_SSID_MAX] = '\0';
+    } else if (m->ssid[0] != '\0') {
+      strncpy(enriched.ssid, m->ssid, SURV_SSID_MAX);
+      enriched.ssid[SURV_SSID_MAX] = '\0';
+    }
+    if (enriched.authmode != SURV_AUTH_UNKNOWN) {
+      m->authmode = enriched.authmode;
+    } else if (m->authmode != SURV_AUTH_UNKNOWN) {
+      enriched.authmode = m->authmode;
+    }
+  } else {
+    surv_meta_t* m = find_meta(enriched.mac);
+    if (m != NULL) {
+      if (m->ssid[0] != '\0') {
+        strncpy(enriched.ssid, m->ssid, SURV_SSID_MAX);
+        enriched.ssid[SURV_SSID_MAX] = '\0';
+      }
+      if (m->authmode != SURV_AUTH_UNKNOWN) {
+        enriched.authmode = m->authmode;
+      }
+    }
   }
 
   // Global score: per-class cooldown, not per-MAC.
-  bool first = !s_class_seen[ev->klass];
-  if (first || (now_ms - s_class_scored_ms[ev->klass]) > SURV_RESCORE_MS) {
+  bool first = !s_class_seen[enriched.klass];
+  if (first || (now_ms - s_class_scored_ms[enriched.klass]) > SURV_RESCORE_MS) {
     uint16_t sum = (uint16_t) s_score + points;
     s_score = (uint8_t) (sum > 255 ? 255 : sum);
-    s_class_scored_ms[ev->klass] = now_ms;
-    s_class_seen[ev->klass] = true;
+    s_class_scored_ms[enriched.klass] = now_ms;
+    s_class_seen[enriched.klass] = true;
     if (!s_decay_anchor_set) {
       s_last_decay_ms = now_ms;
       s_decay_anchor_set = true;
@@ -135,7 +197,7 @@ void surv_engine_submit(const surv_event_t* ev,
     }
   }
   if (emit && s_emit_cb != NULL) {
-    s_emit_cb(ev, s_score);
+    s_emit_cb(&enriched, s_score);
   }
 }
 

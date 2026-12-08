@@ -125,10 +125,10 @@ typedef struct {
  */
 typedef struct {
   struct {
-    uart_port_t uart_port;        /*!< UART port number */
-    int tx_pin;                   /*!< UART Tx Pin number (or UART_PIN_NO_CHANGE) */
-    int rx_pin;                   /*!< UART Rx Pin number (or UART_PIN_NO_CHANGE) */
-    uint32_t baud_rate;           /*!< UART baud rate */
+    uart_port_t uart_port; /*!< UART port number */
+    int tx_pin;            /*!< UART Tx Pin number (or UART_PIN_NO_CHANGE) */
+    int rx_pin;            /*!< UART Rx Pin number (or UART_PIN_NO_CHANGE) */
+    uint32_t baud_rate;    /*!< UART baud rate */
     uart_word_length_t data_bits; /*!< UART data bits length */
     uart_parity_t parity;         /*!< UART parity */
     uart_stop_bits_t stop_bits;   /*!< UART stop bits length */

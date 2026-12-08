@@ -24,7 +24,7 @@ static const char* TAG = "gps_hw";
 #define GPS_UART_TX_PIN 5
 
 static const uint32_t gps_baudrate_values[GPS_BAUD_COUNT] = {9600, 38400, 57600,
-                                                            115200};
+                                                             115200};
 
 static bool gps_enabled = false;
 static bool gps_advanced_configured = false;
