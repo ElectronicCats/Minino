@@ -336,6 +336,25 @@ void wardriving_gps_event_handler_cb(gps_t* gps) {
   }
 }
 
+/* Called from the GPS link watchdog (lost) or the NMEA parser task (back).
+   Without it the "Looking for GPS" antenna, which only advances on GPS
+   events, freezes on its last frame when the external GPS is unplugged. */
+static void wardriving_gps_link_cb(bool connected) {
+  if (wardriving_module_state != WARDRIVING_MODULE_STATE_SCANNING) {
+    return;
+  }
+  if (connected) {
+    /* The next GPS_UPDATE redraws the scanning or "Looking for GPS" view. */
+    wardriving_screens_module_no_gps_signal();
+    return;
+  }
+  /* Hide the Wi-Fi animation and give an in-flight frame time to finish so
+     it does not paint over the message. */
+  running_wifi_scanner_animation = false;
+  vTaskDelay(pdMS_TO_TICKS(50));
+  wardriving_screens_module_gps_disconnected();
+}
+
 esp_err_t wardriving_module_verify_sd_card() {
   ESP_LOGI(TAG, "Verifying SD card");
   esp_err_t err = sd_card_mount();
@@ -441,6 +460,7 @@ void wardriving_module_start_scan() {
   }
 
   gps_module_register_cb(wardriving_gps_event_handler_cb);
+  gps_module_register_link_cb(wardriving_gps_link_cb);
   wardriving_screens_module_loading_text();
   gps_module_start_scan();
 }

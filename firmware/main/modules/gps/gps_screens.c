@@ -520,6 +520,31 @@ void gps_screens_show_waiting_signal() {
   oled_screen_display_show();
 }
 
+void gps_screens_show_external_disconnected(void) {
+  if (!menus_module_get_app_state()) {
+    return;
+  }
+  switch (menus_module_get_current_menu()) {
+    case MENU_GPS_DATE_TIME:
+    case MENU_GPS_LOCATION:
+    case MENU_GPS_SPEED:
+    case MENU_GPS_ROUTE:
+    case MENU_GPS_TEST:
+      break;
+    default:
+      return;
+  }
+  char baud_line[24];
+  snprintf(baud_line, sizeof(baud_line), "Baud: %" PRIu32,
+           gps_hw_get_baudrate());
+  oled_screen_clear_buffer();
+  oled_screen_display_text_center("External GPS", 0, OLED_DISPLAY_NORMAL);
+  oled_screen_display_text_center("Disconnected", 2, OLED_DISPLAY_INVERT);
+  oled_screen_display_text_center("Check J2 wiring", 4, OLED_DISPLAY_NORMAL);
+  oled_screen_display_text_center(baud_line, 5, OLED_DISPLAY_NORMAL);
+  oled_screen_display_show();
+}
+
 static void external_radio_handler(uint8_t option) {
   gps_hw_set_external(option == 1);
   gps_module_restart_scan();

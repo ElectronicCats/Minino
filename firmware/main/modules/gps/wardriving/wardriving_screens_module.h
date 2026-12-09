@@ -53,6 +53,13 @@ void wardriving_screens_module_format_sd_card();
 void wardriving_screens_module_no_gps_signal();
 
 /**
+ * @brief Display the external GPS disconnected screen
+ *
+ * @return void
+ */
+void wardriving_screens_module_gps_disconnected(void);
+
+/**
  * @brief Display the formating SD card screen
  *
  * @return void

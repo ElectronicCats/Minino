@@ -1,5 +1,6 @@
 #pragma once
 
+#include <stdbool.h>
 #include "nmea_parser.h"
 
 #define GPS_ACCURACY \
@@ -28,6 +29,10 @@ enum {
 
 // Callback
 typedef void (*gps_event_callback_t)(gps_t* gps);
+
+/* Link callback: connected == false when the external GPS stops sending valid
+   NMEA for GPS_LINK_TIMEOUT_MS, true when sentences arrive again. */
+typedef void (*gps_link_callback_t)(bool connected);
 
 /**
  * @brief Initialize the GPS module
@@ -110,6 +115,19 @@ void gps_module_register_cb(gps_event_callback_t callback);
  * @return void
  */
 void gps_module_unregister_cb();
+
+/**
+ * @brief Register a callback for external GPS link loss and recovery
+ *
+ * Only fires in external GPS mode. Without it, the GPS data screens show the
+ * built-in "disconnected" screen. Cleared by gps_module_unregister_cb().
+ */
+void gps_module_register_link_cb(gps_link_callback_t callback);
+
+/**
+ * @brief True while the external GPS is considered disconnected
+ */
+bool gps_module_is_link_lost(void);
 
 void gps_module_general_data_run();
 

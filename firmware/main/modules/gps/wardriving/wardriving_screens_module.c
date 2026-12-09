@@ -104,6 +104,13 @@ void wardriving_screens_module_no_gps_signal() {
                              OLED_DISPLAY_NORMAL);
 }
 
+void wardriving_screens_module_gps_disconnected(void) {
+  oled_screen_clear();
+  oled_screen_display_text_center("External GPS", 1, OLED_DISPLAY_NORMAL);
+  oled_screen_display_text_center("Disconnected", 3, OLED_DISPLAY_INVERT);
+  oled_screen_display_text_center("Check J2 wiring", 5, OLED_DISPLAY_NORMAL);
+}
+
 void wardriving_screens_module_formating_sd_card() {
   oled_screen_clear();
   oled_screen_display_text_center("Formating SD", 2, OLED_DISPLAY_NORMAL);
