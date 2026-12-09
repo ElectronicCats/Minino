@@ -42,9 +42,9 @@ static uart_bridge_config_t saved_uart0_bridge_cfg = {0};
    a valid checksum, so noise on a floating RXD0 never counts as data. At 1 Hz
    a receiver sends a burst every second; 3 s without any valid sentence means
    the J2 cable was pulled or the module lost power. */
-#define GPS_LINK_TIMEOUT_MS    3000
-#define GPS_LINK_POLL_MS       250
-#define GPS_LINK_STOP_WAIT_MS  1000
+#define GPS_LINK_TIMEOUT_MS   3000
+#define GPS_LINK_POLL_MS      250
+#define GPS_LINK_STOP_WAIT_MS 1000
 
 static gps_link_callback_t gps_link_callback = NULL;
 static TaskHandle_t volatile gps_link_task_handle = NULL;
