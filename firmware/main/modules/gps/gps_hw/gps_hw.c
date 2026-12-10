@@ -9,6 +9,8 @@
 #include "gps_module.h"
 #include "preferences.h"
 
+#if defined(CONFIG_GPS_ENABLED)
+
 // GPS preference keys (moved from gps_screens.h to avoid circular dependency)
 #define AGNSS_OPTIONS_PREF_KEY    "gpsagnss"
 #define POWER_OPTIONS_PREF_KEY    "gpspower"
@@ -446,3 +448,16 @@ bool gps_hw_init_preferences(uint8_t init_type) {
 
   return true;
 }
+
+#else  // !CONFIG_GPS_ENABLED
+
+/* A board without GPS (the badges): no receiver to power, and every app that
+   would use one sees it switched off. */
+void gps_hw_init(void) {}
+void gps_hw_on(void) {}
+void gps_hw_off(void) {}
+bool gps_hw_get_state(void) {
+  return false;
+}
+
+#endif  // CONFIG_GPS_ENABLED

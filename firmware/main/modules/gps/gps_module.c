@@ -24,6 +24,8 @@
 #include "uart_bridge.h"
 #include "wardriving_module.h"
 
+#if defined(CONFIG_GPS_ENABLED)
+
 #define YEAR_BASE (2000)  // date in GPS starts from 2000
 
 /* Fallback if uart_bridge_get_config() has no saved buffer size */
@@ -701,3 +703,25 @@ void gps_module_reconfigure_options(uint8_t init_type) {
     gps_hw_init_preferences(init_type);
   }
 }
+
+#else  // !CONFIG_GPS_ENABLED
+
+/* A board without GPS (the badges). Only the calls made from outside the GPS
+   module are here: the apps that tag their logs with a fix (trackers, drone
+   ID, surveillance, warbee, warthread) check gps_hw_get_state() first, which
+   is always false, so they never get past it. */
+void gps_module_start_scan() {}
+void gps_module_stop_read() {}
+void gps_module_register_cb(gps_event_callback_t callback) {
+  (void) callback;
+}
+void gps_module_unregister_cb() {}
+char* gps_module_get_signal_strength(gps_t* gps) {
+  (void) gps;
+  return "No GPS";
+}
+uint8_t gps_module_get_time_zone() {
+  return 0;
+}
+
+#endif  // CONFIG_GPS_ENABLED

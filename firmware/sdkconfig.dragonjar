@@ -15,3 +15,10 @@ CONFIG_BOARD_DRAGONJAR=y                                          # Board Dragon
 CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y                                  # Serial flasher 4MB
 CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions_4MB.csv"     # Partitions 4MB No OTA
 #-------------------------------------------------------------------------------------------#
+#---------------------------------- BADGE: NO SD / GPS / SDR -------------------------------#
+# sdkconfig.defaults pins these on for Minino; a Kconfig default cannot override
+# a defaults file, so the badge turns them off here. The badges have no SD
+# reader, so GPS (which logs to it) and SDR (which saves to it) go with it.
+# CONFIG_SD_ENABLED is not set
+# CONFIG_GPS_ENABLED is not set
+# CONFIG_SDR_ENABLE is not set

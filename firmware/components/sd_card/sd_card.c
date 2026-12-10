@@ -1,5 +1,9 @@
 #include "sd_card.h"
 
+#include "sdkconfig.h"
+
+#if defined(CONFIG_SD_ENABLED)
+
 #include <dirent.h>
 #include <errno.h>
 #include <string.h>
@@ -212,9 +216,6 @@ void sd_card_begin() {
 }
 
 esp_err_t sd_card_mount() {
-#ifndef CONFIG_SD_ENABLED
-  return ESP_ERR_NOT_SUPPORTED;
-#endif
   /* Mounting twice leaves a second FATFS context and a second set of buffers
      behind: the modules that save to the card (the trackers, the thread
      sniffer, the analyzer) called this without asking, and the heap ran out
@@ -533,3 +534,60 @@ esp_err_t sd_card_fill_info(const sdmmc_card_t* card) {
 sd_card_info_t sd_card_get_info() {
   return _sd_card_info;
 }
+
+#else  // !CONFIG_SD_ENABLED
+
+/* A board without an SD reader (the badges). Every call answers what the real
+   one answers with no card mounted, so the callers behave as they always did,
+   and FATFS, SDMMC and SDSPI stay out of the image. */
+void sd_card_begin() {}
+esp_err_t sd_card_mount() {
+  return ESP_ERR_NOT_SUPPORTED;
+}
+esp_err_t sd_card_unmount() {
+  return ESP_OK;
+}
+esp_err_t sd_card_check_format() {
+  return ESP_ERR_NOT_SUPPORTED;
+}
+esp_err_t sd_card_format() {
+  return ESP_FAIL;
+}
+bool sd_card_is_mounted() {
+  return false;
+}
+bool sd_card_is_not_mounted() {
+  return true;
+}
+esp_err_t sd_card_create_dir(const char* dir_name) {
+  (void) dir_name;
+  return ESP_FAIL;
+}
+esp_err_t sd_card_create_file(const char* path) {
+  (void) path;
+  return ESP_FAIL;
+}
+esp_err_t sd_card_read_file(const char* path) {
+  (void) path;
+  return ESP_FAIL;
+}
+esp_err_t sd_card_write_file(const char* path, char* data) {
+  (void) path;
+  (void) data;
+  return ESP_FAIL;
+}
+esp_err_t sd_card_append_to_file(const char* path, char* data) {
+  (void) path;
+  (void) data;
+  return ESP_FAIL;
+}
+esp_err_t sd_card_list_files(const char* path) {
+  (void) path;
+  return ESP_FAIL;
+}
+sd_card_info_t sd_card_get_info() {
+  return (sd_card_info_t) {0};
+}
+void print_files_in_sd() {}
+
+#endif  // CONFIG_SD_ENABLED

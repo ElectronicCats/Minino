@@ -138,6 +138,7 @@ restart:
 #endif
     }
 
+#if defined(CONFIG_SDR_ENABLE)
     /* If the user is inside the SDR app (even in RX_CAP mode, not yet in
        WEB_HOST) and the ESPARGOS WebSDR viewer or check_spectrum.py sends
        SYNC or RELEASE, automatically switch into SDR Web Host mode. The
@@ -158,6 +159,7 @@ restart:
       sdr_bank_reboot_into_sdr(); /* does not return when SDR is built in */
       continue;
     }
+#endif
 
     /* Try to run the command */
     int ret;
@@ -194,7 +196,9 @@ static void register_commands() {
   cmd_control_register_launch_cmd();
   cmd_control_register_press_cmd();
   cmd_control_register_display_cmd();
+#if defined(CONFIG_SDR_ENABLE)
   cmd_control_register_sdr_cmd();
+#endif
   cmd_control_register_threshold_cmd();
   cmd_control_register_uart_bridge_commands();
   cmd_control_register_system_commands();

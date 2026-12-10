@@ -235,6 +235,7 @@ void cmd_control_register_launch_cmd() {
                "zbmesh\n"
                "broadcast\n"
                "thread_sniffer\n"
+#if defined(CONFIG_GPS_ENABLED)
                "gps_wardriving\n"
                "wardriving_start\n"
                "warbee\n"
@@ -245,9 +246,12 @@ void cmd_control_register_launch_cmd() {
                "gps_route\n"
                "gps_sats\n"
                "gps_config\n"
+#endif
                "i2c_scanner\n"
                "uart_bridge\n"
+#if defined(CONFIG_SDR_ENABLE)
                "sdr\n"
+#endif
                "spectrum\n"
                "file_manager\n"
                "file_manager_local\n"
