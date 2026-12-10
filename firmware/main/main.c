@@ -25,7 +25,6 @@
 #endif
 #include "radio_lease.h"
 #include "sleep_mode.h"
-#include "surveillance_module.h"
 #include "uart_bridge.h"
 #include "wifi_service.h"
 
@@ -81,7 +80,9 @@ void app_main() {
   ESP_LOGI(TAG, "✅ Core components initialized");
 
   preferences_begin();
+#if defined(CONFIG_GPS_ENABLED)
   gps_hw_init();
+#endif
   sleep_mode_set_mode(resistor_detector(CONFIG_GPIO_RIGHT_BUTTON));
 #if !defined(CONFIG_MAIN_DEBUG)
   esp_log_level_set(TAG, ESP_LOG_NONE);

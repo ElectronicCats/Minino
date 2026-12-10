@@ -189,19 +189,12 @@ extern const unsigned char michi_punch_2[];
 
 extern const unsigned char* punch_animation[2];
 
-  /* Number of screen savers compiled in. The array size is config-dependent, so
-     it cannot be recovered with sizeof() from a declaration. */
-  #define SCREEN_SAVERS_COUNT                    \
-    ((CONFIG_SCREEN_SAVER_LETTERS ? 1 : 0) +     \
-     (CONFIG_SCREEN_SAVER_FACE ? 1 : 0) +        \
-     (CONFIG_SCREEN_SAVER_PWNLABS ? 1 : 0) +     \
-     (CONFIG_SCREEN_SAVER_EC ? 1 : 0) +          \
-     (CONFIG_SCREEN_SAVER_MINI_FACE ? 1 : 0) +   \
-     (CONFIG_SCREEN_SAVER_BABY_DRAGON ? 1 : 0) + \
-     (CONFIG_SCREEN_SAVER_RF_VILLAGE ? 1 : 0) +  \
-     (CONFIG_SCREEN_SAVER_CAT_FACE ? 1 : 0))
-extern const epd_bitmap_t*
-    screen_savers[SCREEN_SAVERS_COUNT ? SCREEN_SAVERS_COUNT : 1];
+extern const epd_bitmap_t* screen_savers[];
+/* Number of screen savers compiled in (may be 0). Computed with sizeof() in
+   bitmaps_general.c: a disabled CONFIG_SCREEN_SAVER_* is undefined, so it
+   cannot be used in a C expression. */
+extern const uint8_t screen_savers_total;
+  #define SCREEN_SAVERS_COUNT screen_savers_total
 
 extern char* epd_bitmaps_list[];
 #endif  // BITMAPS_GENERAL_H

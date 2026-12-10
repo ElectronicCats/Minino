@@ -11,6 +11,7 @@ You can build your own firmware using the [ESP-IDF](https://docs.espressif.com/p
   - [Building the firmware](#building-the-firmware)
     - [Flashing the firmware](#flashing-the-firmware)
     - [Monitoring the serial output](#monitoring-the-serial-output)
+    - [Features per board](#features-per-board)
     - [Full build process](#full-build-process)
     - [Board profiles](#board-profiles)
     - [Cleaning the project](#cleaning-the-project)
@@ -54,23 +55,62 @@ You can build your own firmware using the [ESP-IDF](https://docs.espressif.com/p
     - [Control the light using switch](#control-the-light-using-switch)
   - [Cool commands](#cool-commands)
 - [Change log](#change-log)
-  - [Unreleased](#unreleased)
+  - [v1.1.18.0](#v11180)
+    - [Added](#added)
+    - [Changed](#changed)
+    - [Fixed](#fixed)
+  - [v1.1.17.0](#v11170)
+    - [Added](#added-1)
+    - [Changed](#changed-1)
+    - [Fixed](#fixed-1)
+    - [Known issues](#known-issues)
   - [v1.1.16.1](#v11161)
+    - [Fixed](#fixed-2)
   - [v1.1.16.0](#v11160)
+    - [Added](#added-2)
+    - [Changed](#changed-2)
   - [v1.1.15.2](#v11152)
+    - [Fixed](#fixed-3)
   - [v1.1.15.1](#v11151)
+    - [Changed](#changed-3)
+    - [Fixed](#fixed-4)
   - [v1.1.15.0](#v11150)
+    - [Added](#added-3)
+    - [Fixed](#fixed-5)
+    - [Security](#security)
   - [v1.1.14.1](#v11141)
+    - [Added](#added-4)
+    - [Changed](#changed-4)
+    - [Fixed](#fixed-6)
   - [v1.1.14.0-beta](#v11140-beta)
+    - [Added](#added-5)
+    - [Changed](#changed-5)
+    - [Fixed](#fixed-7)
   - [v1.1.13.0](#v11130)
+    - [Added](#added-6)
   - [v1.1.12.0](#v11120)
+    - [Added](#added-7)
+    - [Fixed](#fixed-8)
   - [v1.1.11.0](#v11110)
+    - [Added](#added-8)
+    - [Fixed](#fixed-9)
   - [v1.1.10.0](#v11100)
+    - [Added](#added-9)
+    - [Fixed](#fixed-10)
   - [v1.1.9.0](#v1190)
+    - [Added](#added-10)
+    - [Fixed](#fixed-11)
   - [v1.1.8.0](#v1180)
+    - [Added](#added-11)
+    - [Fixed](#fixed-12)
   - [v1.1.7.2](#v1172)
+    - [Added](#added-12)
+    - [Fixed](#fixed-13)
   - [v1.1.7.1](#v1171)
+    - [Added](#added-13)
+    - [Changed](#changed-6)
   - [v1.1.7.0](#v1170)
+    - [Added](#added-14)
 
 ## Prerequisites
 
@@ -126,8 +166,9 @@ To build the standard firmware, run the following command:
 make compile
 ```
 
-The firmware includes **SDR** (`Applications > SDR`, `sdr_capture`,
-`sdr_host`), Spectrum, BLE, Wi-Fi, Zigbee and Thread in one image.
+The Minino firmware includes **SDR** (`Applications > SDR`, `sdr_capture`,
+`sdr_host`), Spectrum, BLE, Wi-Fi, Zigbee and Thread in one image. The badges
+leave some of them out (see [Features per board](#features-per-board)).
 
 The SDR engine needs the 128 KiB SRAM block at `0x40840000` as its capture
 bank. That block only leaves the heap on an **SDR boot**: opening the SDR app
@@ -136,7 +177,7 @@ app, and leaving it reboots back to a normal boot, landing in
 `Applications`. The other apps keep the whole heap. A crash or a power cycle
 in SDR mode comes back as a normal boot.
 
-The default profile includes Zigbee/OpenThread, so `zbmesh`, `warbee`,
+The Minino profile includes Zigbee/OpenThread, so `zbmesh`, `warbee`,
 `warthread`, `zigbee_sniffer`, `thread_sniffer` and `broadcast` are native
 entries in the menu.
 
@@ -182,6 +223,36 @@ To monitor the serial output, run the following command:
 ```bash
 make monitor
 ```
+
+### Features per board
+
+Every board builds from the same source, but the badges have a 4 MB flash
+and no SD card or GPS, so their profiles (`sdkconfig.<board>`) leave the
+heaviest Minino-only features out at build time. A feature that is left out
+is not in the menu, has no console command and `launch` does not list it.
+
+| Feature | Minino | Badges (BSides, DragonJar, EkoParty, BugCon, BSides Seattle) |
+|---|---|---|
+| Wi-Fi: Analyzer, Captive Portal, Deauth, Deauth Scan, DoS, SSID Spammer | Yes | Yes |
+| Wi-Fi: Modbus TCP, Flock / ALPR, Flock Sim, Drone ID, DroneID Scanner | Yes | No |
+| BLE: Spam, HID, ADV Scanner, Trackers | Yes | Yes |
+| BLE GATT commander (console) | Yes | No |
+| Zigbee: Switch, Light, Sniffer, Mesh Topology | Yes | Yes |
+| Thread: Broadcast, Sniffer | Yes | No |
+| GPS and wardriving (Wi-Fi, Zigbee, Thread) | Yes | No (no GPS or SD card) |
+| SD card storage | Yes | No (no reader) |
+| SDR | Yes | No |
+| RF Spectrum | Yes | No |
+| OTA updates | Yes | No (no OTA partition) |
+| GPIO: I2C Scanner, UART Bridge | Yes | Yes |
+| File Manager, Web File Browser | Yes | Yes |
+| Screen savers: classic ones | Yes | Yes |
+| Screen savers: RF Village, Cat Face | Yes | No |
+
+The switches live in the "Minino-only features" menu of
+[Kconfig.projbuild](components/minino_config/Kconfig.projbuild) and in each
+`sdkconfig.<board>`. Every badge image must keep at least 5 % of its app
+partition free (`make flash_fit`).
 
 ### Full build process
 
@@ -406,7 +477,7 @@ SourcePanID,SourceADDR,DestinationADDR,Channel,RSSI,SecurityEnabled,FrameType,Cu
 # Thread
 
 > [!NOTE]
-> Thread apps are included in every profile.
+> Thread apps are included in the Minino profile only.
 > Available apps: `Sniffer`
 > (`launch thread_sniffer`), `Broadcast` (`launch broadcast`) and
 > `GPS > Wardriving > Thread Start` (`launch warthread`).
@@ -767,7 +838,27 @@ I (1420031) : 0x40818ca6   01                                                |.|
 
 # Change log
 
-## Unreleased
+## v1.1.18.0
+### Added
+- External GPS over UART0 (J2) with a selectable baudrate for GPS and wardriving, and a link watchdog that shows "External GPS / Disconnected" after 3 s without a valid NMEA sentence
+- Animated screen savers (RF Village, Cat Face) with frame-by-frame playback, plus `tools/gif_to_oled_bitmap.py` to convert GIFs to OLED bitmaps
+- Surveillance detector logs the SSID and auth mode of beacons together with the GPS status, with a refined UI and simulator
+- "Minino-only features" Kconfig menu with switches for GATT commander, RF Spectrum, Modbus TCP, Surveillance and Drone ID, and the per-board [Features per board](#features-per-board) table
+- CI builds the `ekoparty` and `bsseattle` badges; `tools/feature_size.py` attributes linked size to feature folders
+
+### Changed
+- Badges: GATT commander, RF Spectrum, Modbus TCP, Flock, Drone ID, SDR and Thread (Broadcast, Sniffer) are left out of the badge firmware to fit its flash budget. The badges also drop the SD card and GPS menus (they have neither) and the RF Village and Cat Face screen savers. Minino keeps every feature. See [Features per board](#features-per-board)
+- The OTA and Web File Browser favicon shrinks from 162 KiB to 1.3 KiB, saving about 161 KiB in every profile
+
+### Fixed
+- Wardriving and GPS screens no longer freeze when the external GPS is unplugged
+- NMEA parser handles fragmented CRLF frames; the UART bridge binds explicit UART0 TX/RX pins on init
+- The radio selection menu scrolls through long option lists
+- Turning a screen saver off in the config no longer breaks the build
+- The menus catalogue host test now includes the mock `sdkconfig.h`, so it checks the CLI entries instead of passing on an empty body
+- Removed a dead `surveillance/CMakeLists.txt` and an unused include
+
+## v1.1.17.0
 ### Added
 - SDR (Software Defined Radio) app shipped in the default firmware (`sdr_capture`, `sdr_host`), synced with the ESPARGOS web viewer
 - BLE All mode in `bt_spam` (replaces the former "spam all"), with updated menu navigation

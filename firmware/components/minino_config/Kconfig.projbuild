@@ -844,7 +844,7 @@ menu "General project"
 
 			config SDR_ENABLE
 					bool "Enable SDR"
-					default y
+					default y if BOARD_MININO
 					help
 						Show the Applications > SDR entry: the native I/Q
 						capture app. It drives the C6 dump engine in-process
@@ -917,6 +917,59 @@ menu "General project"
 						bool "Cat Face"
 						default y
 			endmenu
+
+		endmenu
+
+		menu "Minino-only features"
+			comment "On by default only on Minino; the badges leave them out to fit 4 MB"
+
+			# How a feature is gated:
+			#  - Guard only its root references with #if defined(CONFIG_X):
+			#    the menus_data.c entry, the console registration in
+			#    cat_console.c / cmd_control.c and any call from main.c.
+			#    The rest still compiles and --gc-sections drops it.
+			#  - Hardware shared by many apps (SD, GPS) is stubbed in its own
+			#    module, not guarded at every caller.
+			#  - An option CMake reads (cmake/minino_kconfig.cmake) or that
+			#    sdkconfig.defaults pins has to be pinned in sdkconfig.<board>
+			#    too: a Kconfig default does not override a defaults file.
+			#  - Add its TEST_CONFIG_* to the host-test mock sdkconfig.h files.
+
+			config GATTCMD_APP_ENABLE
+				bool "BLE GATT commander"
+				default y if BOARD_MININO
+				depends on MININO_BT_STACK
+				help
+					The gattc* console commands (apps/ble/gattcmd).
+
+			config RF_SPECTRUM_APP_ENABLE
+				bool "RF Spectrum"
+				default y if BOARD_MININO
+				help
+					Applications > Spectrum and its console commands
+					(threshold, audio, log, pcap, band, ids, drone).
+
+			config MODBUS_TCP_APP_ENABLE
+				bool "Modbus TCP"
+				default y if BOARD_MININO
+				depends on WIFI_APPS_ENABLE
+				help
+					WiFi > Modbus TCP and the modbus console commands.
+
+			config SURVEILLANCE_APP_ENABLE
+				bool "Flock / ALPR"
+				default y if BOARD_MININO
+				depends on WIFI_APPS_ENABLE && MININO_BT_STACK
+				help
+					WiFi > Flock / ALPR and Flock Sim (apps/surveillance).
+
+			config DRONE_ID_APPS_ENABLE
+				bool "Drone ID"
+				default y if BOARD_MININO
+				depends on WIFI_APPS_ENABLE && MININO_BT_STACK
+				help
+					WiFi > Drone ID, DroneID Scan and the drone location
+					console command.
 
 		endmenu
 	

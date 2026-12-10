@@ -9,19 +9,21 @@
 #include "gps_module.h"
 #include "preferences.h"
 
-// GPS preference keys (moved from gps_screens.h to avoid circular dependency)
-#define AGNSS_OPTIONS_PREF_KEY    "gpsagnss"
-#define POWER_OPTIONS_PREF_KEY    "gpspower"
-#define ADVANCED_OPTIONS_PREF_KEY "gpsadvanced"
-#define URATE_OPTIONS_PREF_KEY    "gpsudate"
+#if defined(CONFIG_GPS_ENABLED)
+
+  // GPS preference keys (moved from gps_screens.h to avoid circular dependency)
+  #define AGNSS_OPTIONS_PREF_KEY    "gpsagnss"
+  #define POWER_OPTIONS_PREF_KEY    "gpspower"
+  #define ADVANCED_OPTIONS_PREF_KEY "gpsadvanced"
+  #define URATE_OPTIONS_PREF_KEY    "gpsudate"
 
 static const char* TAG = "gps_hw";
 
-#define GPS_ON_OFF_PIN 8
-#define GPS_UART_PORT  UART_NUM_1
+  #define GPS_ON_OFF_PIN 8
+  #define GPS_UART_PORT  UART_NUM_1
 
-#define GPS_UART_RX_PIN 4
-#define GPS_UART_TX_PIN 5
+  #define GPS_UART_RX_PIN 4
+  #define GPS_UART_TX_PIN 5
 
 static const uint32_t gps_baudrate_values[GPS_BAUD_COUNT] = {9600, 38400, 57600,
                                                              115200};
@@ -446,3 +448,16 @@ bool gps_hw_init_preferences(uint8_t init_type) {
 
   return true;
 }
+
+#else  // !CONFIG_GPS_ENABLED
+
+/* A board without GPS (the badges): no receiver to power, and every app that
+   would use one sees it switched off. */
+void gps_hw_init(void) {}
+void gps_hw_on(void) {}
+void gps_hw_off(void) {}
+bool gps_hw_get_state(void) {
+  return false;
+}
+
+#endif  // CONFIG_GPS_ENABLED

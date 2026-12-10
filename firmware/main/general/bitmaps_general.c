@@ -266,6 +266,8 @@ const epd_bitmap_t* screen_savers[] = {
     &cat_face_bitmap,
 #endif
 };
+const uint8_t screen_savers_total =
+    sizeof(screen_savers) / sizeof(screen_savers[0]);
 
 char* epd_bitmaps_list[] = {"Letters",      "Face",      "PwnLabs",
                             "EC",           "Mini face", "Baby Dragon",

@@ -214,11 +214,17 @@ void cmd_control_register_launch_cmd() {
                "deauth_scan\n"
                "dos\n"
                "ssid_spam\n"
+#if defined(CONFIG_DRONE_ID_APPS_ENABLE)
                "drone_id\n"
                "droneid_scanner\n"
+#endif
+#if defined(CONFIG_MODBUS_TCP_APP_ENABLE)
                "modbus_tcp\n"
+#endif
+#if defined(CONFIG_SURVEILLANCE_APP_ENABLE)
                "flock\n"
                "flock_sim\n"
+#endif
                "spam\n"
                "spam_apple\n"
                "spam_android\n"
@@ -233,22 +239,34 @@ void cmd_control_register_launch_cmd() {
                "light\n"
                "zigbee_sniffer\n"
                "zbmesh\n"
+#if defined(CONFIG_THREAD_APPS_ENABLE) && \
+    defined(CONFIG_MININO_OPENTHREAD_STACK)
                "broadcast\n"
                "thread_sniffer\n"
+#endif
+#if defined(CONFIG_GPS_ENABLED)
                "gps_wardriving\n"
                "wardriving_start\n"
                "warbee\n"
+  #if defined(CONFIG_THREAD_APPS_ENABLE) && \
+      defined(CONFIG_MININO_OPENTHREAD_STACK)
                "warthread\n"
+  #endif
                "gps_datetime\n"
                "gps_location\n"
                "gps_speed\n"
                "gps_route\n"
                "gps_sats\n"
                "gps_config\n"
+#endif
                "i2c_scanner\n"
                "uart_bridge\n"
+#if defined(CONFIG_SDR_ENABLE)
                "sdr\n"
+#endif
+#if defined(CONFIG_RF_SPECTRUM_APP_ENABLE)
                "spectrum\n"
+#endif
                "file_manager\n"
                "file_manager_local\n"
                "web_files\n"

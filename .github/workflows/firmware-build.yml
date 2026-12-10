@@ -23,14 +23,23 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # Every profile carries SDR: the image clears the capture-bank cap
-          # by ~2 KB, so these jobs catch a change that pushes it over.
+          # Only minino carries SDR (the badges turn it off with the SD card):
+          # its image clears the capture-bank cap by ~2 KB, so this job
+          # catches a change that pushes it over.
           - profile: minino
             partition: partitions.csv
             min_free: '5'
           # bsides is a 4MB board: same 5% floor as `make flash_fit`, which
           # gates the release build.
           - profile: bsides
+            partition: partitions_4MB.csv
+            min_free: '5'
+          # ekoparty is the heaviest 4MB badge (buzzer pulls the LEDC
+          # driver); bsseattle is the only 128x64 OLED badge.
+          - profile: ekoparty
+            partition: partitions_4MB.csv
+            min_free: '5'
+          - profile: bsseattle
             partition: partitions_4MB.csv
             min_free: '5'
     steps:

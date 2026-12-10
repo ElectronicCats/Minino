@@ -28,6 +28,7 @@
 #include <string.h>
 
 #include "menus.h"
+#include "sdkconfig.h"
 #include "unity.h"
 
 /* mirrors menus_module.c: exact match, no prefix match */
@@ -318,6 +319,32 @@ static void test_all_expected_cli_entry_cmds_resolve(void) {
 #endif
 }
 
+/* The badges leave these apps out to fit 4 MB: with its switch off, an app
+   must not be reachable from the menu or from `launch`. */
+static void test_switched_off_apps_are_not_in_the_catalogue(void) {
+  static const struct {
+    const char* cmd;
+    int enabled;
+  } s_apps[] = {
+      {"drone_id", TEST_CONFIG_DRONE_ID_APPS_ENABLE},
+      {"droneid_scanner", TEST_CONFIG_DRONE_ID_APPS_ENABLE},
+      {"modbus_tcp", TEST_CONFIG_MODBUS_TCP_APP_ENABLE},
+      {"flock", TEST_CONFIG_SURVEILLANCE_APP_ENABLE},
+      {"flock_sim", TEST_CONFIG_SURVEILLANCE_APP_ENABLE},
+      {"spectrum", TEST_CONFIG_RF_SPECTRUM_APP_ENABLE},
+      {"sdr", TEST_CONFIG_SDR_ENABLE},
+      {"gps_wardriving", TEST_CONFIG_GPS_ENABLED},
+      {"broadcast", TEST_CONFIG_MININO_OPENTHREAD_STACK},
+      {"thread_sniffer", TEST_CONFIG_MININO_OPENTHREAD_STACK},
+  };
+  for (size_t i = 0; i < sizeof(s_apps) / sizeof(s_apps[0]); i++) {
+    if (!s_apps[i].enabled) {
+      TEST_ASSERT_LESS_THAN_MESSAGE(0, find_menu_over_cmd(s_apps[i].cmd),
+                                    s_apps[i].cmd);
+    }
+  }
+}
+
 int main(void) {
   UNITY_BEGIN();
   RUN_TEST(test_catalogue_is_not_empty);
@@ -335,5 +362,6 @@ int main(void) {
   RUN_TEST(test_every_leaf_has_an_enter_callback);
   RUN_TEST(test_every_active_leaf_app_has_exit_callback);
   RUN_TEST(test_all_expected_cli_entry_cmds_resolve);
+  RUN_TEST(test_switched_off_apps_are_not_in_the_catalogue);
   return UNITY_END();
 }
