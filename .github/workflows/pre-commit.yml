@@ -15,7 +15,21 @@ concurrency:
 jobs:
   pre-commit:
     runs-on: ubuntu-22.04
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
+    - name: Reject direct pushes to main
+      if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        merged=$(gh api "repos/${{ github.repository }}/commits/${{ github.sha }}/pulls" \
+          --jq '[.[] | select(.merged_at != null and .base.ref == "main")] | length')
+        if [ "$merged" -eq 0 ]; then
+          echo "::error::${{ github.sha }} was pushed straight to main, not merged from a PR"
+          exit 1
+        fi
     - name: Set up repository
       uses: actions/checkout@v4
     - name: Set up python
@@ -24,3 +38,6 @@ jobs:
         python-version: 3.x
     - name: Run pre-commit
       uses: pre-commit/action@v3.0.1
+      env:
+        # Local-only guard: in CI a merged PR is also a push to main
+        SKIP: no-commit-to-branch
