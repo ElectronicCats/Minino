@@ -43,6 +43,14 @@ typedef struct {
 // absent.
 int surv_ie_is_wildcard_probe(const uint8_t* ies, int len);
 
+// Extracts sanitized SSID (Tag 0) and Wi-Fi security mode (surv_auth_t) from
+// Beacon / Probe Response IEs and Capability Info field.
+void surv_ie_parse_mgmt_info(const uint8_t* ies,
+                             int len,
+                             uint16_t cap_info,
+                             char ssid_out[33],
+                             uint8_t* auth_out);
+
 // true if the IEs match the Flock signature (compiled-in or from the overlay).
 bool surv_ie_matches_flock(const uint8_t* ies, int len);
 

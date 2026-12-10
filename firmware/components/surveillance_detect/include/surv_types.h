@@ -34,6 +34,16 @@ typedef enum {
 
 typedef enum { SURV_PROTO_BLE = 0, SURV_PROTO_WIFI } surv_proto_t;
 
+typedef enum {
+  SURV_AUTH_UNKNOWN = 0,
+  SURV_AUTH_OPEN,
+  SURV_AUTH_WEP,
+  SURV_AUTH_WPA_PSK,
+  SURV_AUTH_WPA2_PSK,
+  SURV_AUTH_WPA_WPA2_PSK,
+  SURV_AUTH_WPA3_PSK,
+} surv_auth_t;
+
 // Radio phase for the "Scan All" mux: each window runs on its own cold boot
 // (BLE or WiFi), because on the ESP32-C6 BLE re-init after a WiFi cycle
 // fails (0x1) within the same session.
@@ -49,6 +59,7 @@ typedef enum {
 #define SURV_TIER_IE_SIG 4
 
 #define SURV_RSSI_MIN (-95)
+#define SURV_SSID_MAX 32
 
 typedef struct {
   uint8_t mac[6];
@@ -57,6 +68,8 @@ typedef struct {
   int8_t rssi;
   uint8_t channel;  // 0 if BLE
   surv_proto_t proto;
+  uint8_t authmode;  // surv_auth_t
+  char ssid[SURV_SSID_MAX + 1];
 } surv_event_t;
 
 // Confidence ceiling: the event tier can never exceed the signature's tier.

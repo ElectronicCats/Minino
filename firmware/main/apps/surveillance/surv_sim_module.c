@@ -62,6 +62,7 @@ static bool radio_enter_wifi(void) {
     return false;
   }
   s_radio = SIM_RADIO_WIFI;
+  esp_wifi_set_ps(WIFI_PS_NONE);
   wifi_driver_set_channel(11);
   return true;
 }
@@ -107,6 +108,27 @@ static uint8_t s_flock_frame[] = {
     0xdd, 0x07, 0x00, 0x50, 0xf2, 0x08, 0x00, 0x00, 0x00   // Vendor WFA
 };
 
+// 802.11 Beacon Frame matching Flock Safety SoftAP (Flock-123456, WPA2-PSK,
+// Ch 11) so both Flock/ALPR and standard Wi-Fi Wardriving capture SSID/AuthMode
+static uint8_t s_flock_beacon[] = {
+    0x80, 0x00, 0x00, 0x00,              // Frame Control: Beacon, Duration: 0
+    0xff, 0xff, 0xff, 0xff, 0xff, 0xff,  // DA: Broadcast
+    0x70, 0xc9, 0x4e, 0x12, 0x34, 0x56,  // SA: Flock Safety OUI (70:c9:4e)
+    0x70, 0xc9, 0x4e, 0x12, 0x34, 0x56,  // BSSID: same Flock MAC
+    0x00, 0x00,                          // Sequence Control (offset 22)
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,  // Timestamp (offset 24)
+    0x64, 0x00,                                      // Beacon Interval: 100 TU
+    0x11, 0x04,  // Capability: ESS | Privacy | Short Slot
+    // Tag 0: SSID "Flock-123456" (len 12)
+    0x00, 0x0c, 'F', 'l', 'o', 'c', 'k', '-', '1', '2', '3', '4', '5', '6',
+    // Tag 1: Supported Rates (len 8)
+    0x01, 0x08, 0x82, 0x84, 0x8b, 0x96, 0x0c, 0x12, 0x18, 0x24,
+    // Tag 3: DS Parameter Set - Channel 11
+    0x03, 0x01, 0x0b,
+    // Tag 48: RSN IE (WPA2-PSK CCMP, len 20)
+    0x30, 0x14, 0x01, 0x00, 0x00, 0x0f, 0xac, 0x04, 0x01, 0x00, 0x00, 0x0f,
+    0xac, 0x04, 0x01, 0x00, 0x00, 0x0f, 0xac, 0x02, 0x00, 0x00};
+
 // Apple AirTag BLE Advertisement payload (Total 31 bytes: 3 bytes Flags + 28
 // bytes Apple MFR)
 static const uint8_t s_airtag_payload[] = {
@@ -134,9 +156,23 @@ static void send_flock_wifi(void) {
   s_seq_num = (s_seq_num + 1) & 0x0FFF;
   s_flock_frame[22] = (uint8_t) ((s_seq_num << 4) & 0xF0);
   s_flock_frame[23] = (uint8_t) ((s_seq_num >> 4) & 0xFF);
-  if (esp_wifi_80211_tx(WIFI_IF_STA, s_flock_frame, sizeof(s_flock_frame),
-                        false) == ESP_OK) {
+  esp_err_t err = esp_wifi_80211_tx(WIFI_IF_STA, s_flock_frame,
+                                    sizeof(s_flock_frame), false);
+  if (err == ESP_OK) {
     s_packet_count++;
+  } else {
+    ESP_LOGW(TAG, "flock probe tx: %s", esp_err_to_name(err));
+  }
+
+  s_seq_num = (s_seq_num + 1) & 0x0FFF;
+  s_flock_beacon[22] = (uint8_t) ((s_seq_num << 4) & 0xF0);
+  s_flock_beacon[23] = (uint8_t) ((s_seq_num >> 4) & 0xFF);
+  err = esp_wifi_80211_tx(WIFI_IF_STA, s_flock_beacon, sizeof(s_flock_beacon),
+                          false);
+  if (err == ESP_OK) {
+    s_packet_count++;
+  } else {
+    ESP_LOGW(TAG, "flock beacon tx: %s", esp_err_to_name(err));
   }
 }
 
@@ -280,7 +316,7 @@ static void surv_sim_input_cb(uint8_t button_name, uint8_t button_event) {
     return;
   }
   if (button_name == BUTTON_LEFT) {
-    surv_sim_stop();
+    app_manager_exit();
   }
 }
 
@@ -329,8 +365,8 @@ void surv_sim_stop(void) {
     vTaskDelay(pdMS_TO_TICKS(10));
   }
   radio_leave();
+  menus_module_set_default_input();
   oled_screen_clear();
-  // app_manager_exit() will be called by on_exit
 }
 
 // ---------------------------------------------------------------------------
@@ -347,7 +383,7 @@ static void surv_sim_on_input(uint8_t button_name, uint8_t button_event) {
     return;
   }
   if (button_name == BUTTON_LEFT) {
-    surv_sim_on_exit();
+    app_manager_exit();
   }
 }
 

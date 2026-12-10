@@ -8,6 +8,15 @@
 #include "menus_module.h"
 #include "oled_screen.h"
 #include "preferences.h"
+#include "sdkconfig.h"
+
+#if CONFIG_SCREEN_SAVER_RF_VILLAGE
+  #include "rf_village_bitmaps.h"
+#endif
+
+#if CONFIG_SCREEN_SAVER_CAT_FACE
+  #include "cat_face_bitmaps.h"
+#endif
 
 static const char* TAG = "screen_saver";
 
@@ -55,6 +64,55 @@ static void show_splash_screen(void* pvParameters) {
 
   screen_saver_running = true;
   oled_screen_clear();
+
+#if CONFIG_SCREEN_SAVER_RF_VILLAGE
+  if (logo->idx == MININO_RF_VILLAGE) {
+    size_t frame = 0;
+    while (screen_saver_running) {
+      oled_screen_display_bitmap(rf_village_frames[frame], 0, 0, logo->width,
+                                 logo->height, OLED_DISPLAY_NORMAL);
+      oled_screen_display_show();
+      uint32_t remaining_ms = rf_village_durations_ms[frame];
+      while (screen_saver_running && remaining_ms > 0) {
+        uint32_t step_ms = (remaining_ms > 10) ? 10 : remaining_ms;
+        vTaskDelay(pdMS_TO_TICKS(step_ms));
+        remaining_ms -= step_ms;
+      }
+      frame = (frame + 1) % RF_VILLAGE_FRAMES;
+    }
+    screen_saver_task_handle = NULL;
+    if (screen_saver_exit_sem != NULL) {
+      xSemaphoreGive(screen_saver_exit_sem);
+    }
+    vTaskDelete(NULL);
+    return;
+  }
+#endif
+
+#if CONFIG_SCREEN_SAVER_CAT_FACE
+  if (logo->idx == MININO_CAT_FACE) {
+    size_t frame = 0;
+    while (screen_saver_running) {
+      oled_screen_display_bitmap(cat_face_frames[frame], 0, 0, logo->width,
+                                 logo->height, OLED_DISPLAY_NORMAL);
+      oled_screen_display_show();
+      uint32_t remaining_ms = cat_face_durations_ms[frame];
+      while (screen_saver_running && remaining_ms > 0) {
+        uint32_t step_ms = (remaining_ms > 10) ? 10 : remaining_ms;
+        vTaskDelay(pdMS_TO_TICKS(step_ms));
+        remaining_ms -= step_ms;
+      }
+      frame = (frame + 1) % CAT_FACE_SEQ_LEN;
+    }
+    screen_saver_task_handle = NULL;
+    if (screen_saver_exit_sem != NULL) {
+      xSemaphoreGive(screen_saver_exit_sem);
+    }
+    vTaskDelete(NULL);
+    return;
+  }
+#endif
+
   int w_screen_space = SCREEN_WIDTH2 - logo->width;
   int h_screen_space = SCREEN_HEIGHT2 - logo->height;
   if (w_screen_space < 0) {

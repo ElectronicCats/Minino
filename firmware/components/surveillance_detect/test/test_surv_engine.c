@@ -5,9 +5,12 @@
 
 static int s_emits;
 static uint8_t s_last_score;
+static surv_event_t s_last_ev;
 
 static void on_emit(const surv_event_t* ev, uint8_t score) {
-  (void) ev;
+  if (ev != NULL) {
+    s_last_ev = *ev;
+  }
   s_emits++;
   s_last_score = score;
 }
@@ -174,4 +177,27 @@ TEST_CASE("device table saturates at 200 MACs without overflowing",
     surv_engine_submit(&ev, 3, (uint32_t) (1000 + i * 10));
   }
   TEST_PASS();  // must not crash
+}
+
+TEST_CASE("tier-4 probe inherits cached SSID and authmode from same MAC beacon",
+          "[surv][engine]") {
+  surv_engine_reset();
+  surv_engine_register_emit_cb(on_emit);
+  s_emits = 0;
+  memset(&s_last_ev, 0, sizeof(s_last_ev));
+
+  surv_event_t beacon = mk(0x56, SURV_CLASS_FLOCK, SURV_TIER_ADDR2);
+  strncpy(beacon.ssid, "Flock-123456", SURV_SSID_MAX);
+  beacon.authmode = SURV_AUTH_WPA2_PSK;
+  surv_engine_submit(&beacon, 5, 1000);
+  TEST_ASSERT_EQUAL_INT(1, s_emits);
+  TEST_ASSERT_EQUAL_STRING("Flock-123456", s_last_ev.ssid);
+  TEST_ASSERT_EQUAL_UINT8(SURV_AUTH_WPA2_PSK, s_last_ev.authmode);
+
+  surv_event_t probe_t4 = mk(0x56, SURV_CLASS_FLOCK, SURV_TIER_IE_SIG);
+  surv_engine_submit(&probe_t4, 5, 1200);
+  TEST_ASSERT_EQUAL_INT(2, s_emits);
+  TEST_ASSERT_EQUAL_UINT8(SURV_TIER_IE_SIG, s_last_ev.tier);
+  TEST_ASSERT_EQUAL_STRING("Flock-123456", s_last_ev.ssid);
+  TEST_ASSERT_EQUAL_UINT8(SURV_AUTH_WPA2_PSK, s_last_ev.authmode);
 }
