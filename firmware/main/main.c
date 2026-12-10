@@ -25,7 +25,6 @@
 #endif
 #include "radio_lease.h"
 #include "sleep_mode.h"
-#include "surveillance_module.h"
 #include "uart_bridge.h"
 #include "wifi_service.h"
 
