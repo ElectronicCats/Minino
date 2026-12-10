@@ -28,6 +28,7 @@
 #include <string.h>
 
 #include "menus.h"
+#include "sdkconfig.h"
 #include "unity.h"
 
 /* mirrors menus_module.c: exact match, no prefix match */
