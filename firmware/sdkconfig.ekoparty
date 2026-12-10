@@ -22,3 +22,7 @@ CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions_4MB.csv"     # Partitions 4MB
 # CONFIG_SD_ENABLED is not set
 # CONFIG_GPS_ENABLED is not set
 # CONFIG_SDR_ENABLE is not set
+# The animated screen savers are the heaviest ones (~18 KiB); the badges keep
+# the classic ones.
+# CONFIG_SCREEN_SAVER_RF_VILLAGE is not set
+# CONFIG_SCREEN_SAVER_CAT_FACE is not set
