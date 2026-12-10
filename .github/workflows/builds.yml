@@ -23,15 +23,6 @@ jobs:
           fetch-tags: true
           fetch-depth: 0
       
-      - name: Extract tag version (without 'v' prefix)
-        id: extract_tag_wv
-        run: echo "TAG_NAME=${GITHUB_REF#refs/tags/v}" >> $GITHUB_ENV
-
-      - name: Update Kconfig.projbuild version
-        run: |
-          FILE=firmware/components/minino_config/Kconfig.projbuild
-          sed -i "s/^default \".*\"/default \"${{ env.TAG_NAME }}\"/" $FILE
-
       - name: Extract tag version
         id: extract_tag
         run: echo "TAG_NAME=${GITHUB_REF#refs/tags/}" >> $GITHUB_ENV
@@ -111,8 +102,12 @@ jobs:
             | 0x0           | bugcon_${{ env.TAG_NAME }}.bin |
             | 0x0           | bsseattle_${{ env.TAG_NAME }}.bin |
 
+            The 4 MB badges leave some Minino features out. See [Features per board](${{ github.server_url }}/${{ github.repository }}/blob/${{ env.TAG_NAME }}/firmware/README.md#features-per-board).
+
             ### Command
 
+            Replace `minino` with your board's name. `--flash_size keep` keeps the flash size each image was built for (8 MB for Minino, 4 MB for the badges).
+
             ```bash
-            python -m esptool --chip esp32c6 -b 460800 --before default_reset --after hard_reset write_flash --flash_mode dio --flash_size 4MB --flash_freq 80m 0x0 minino_${{ env.TAG_NAME }}.bin
+            python -m esptool --chip esp32c6 -b 460800 --before default_reset --after hard_reset write_flash --flash_mode dio --flash_size keep --flash_freq 80m 0x0 minino_${{ env.TAG_NAME }}.bin
             ```
