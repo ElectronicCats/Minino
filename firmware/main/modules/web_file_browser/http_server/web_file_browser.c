@@ -19,6 +19,8 @@ web_file_browser_show_event_cb_t wfb_show_event_cb = NULL;
 
 extern const uint8_t html_header_start[] asm("_binary_header_html_start");
 extern const uint8_t html_header_end[] asm("_binary_header_html_end");
+/* The favicon is embedded by the OTA component (components/OTA/src/webpage/
+   favicon.ico), not by main: if OTA stops being linked, this fails to link. */
 extern const uint8_t favicon_ico_start[] asm("_binary_favicon_ico_start");
 extern const uint8_t favicon_ico_end[] asm("_binary_favicon_ico_end");
 extern const uint8_t style_css_start[] asm("_binary_style_css_start");
