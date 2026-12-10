@@ -33,7 +33,7 @@ SRCS := $(SRCDIR)/menus_data.c \
         test_menus_data.c \
         $(UNITY)/unity.c
 
-VARIANTS := full no-sd no-bluetooth no-wifi no-stacks
+VARIANTS := full no-sd no-bluetooth no-wifi no-stacks badge
 
 run-tests: $(addprefix build/run-,$(VARIANTS))
 	@set -e; for v in $(VARIANTS); do \
@@ -65,6 +65,16 @@ build/run-no-stacks: $(SRCS)
 	@mkdir -p build
 	$(CC) $(CFLAGS) -DTEST_CONFIG_MININO_ZIGBEE_STACK=0 \
 		-DTEST_CONFIG_MININO_OPENTHREAD_STACK=0 $^ -o $@
+
+# The 4 MB badges: no SD, GPS or SDR, and none of the Minino-only apps.
+build/run-badge: $(SRCS)
+	@mkdir -p build
+	$(CC) $(CFLAGS) -DTEST_CONFIG_SD_ENABLED=0 -DTEST_CONFIG_GPS_ENABLED=0 \
+		-DTEST_CONFIG_SDR_ENABLE=0 -DTEST_CONFIG_GATTCMD_APP_ENABLE=0 \
+		-DTEST_CONFIG_RF_SPECTRUM_APP_ENABLE=0 \
+		-DTEST_CONFIG_MODBUS_TCP_APP_ENABLE=0 \
+		-DTEST_CONFIG_SURVEILLANCE_APP_ENABLE=0 \
+		-DTEST_CONFIG_DRONE_ID_APPS_ENABLE=0 $^ -o $@
 
 clean:
 	rm -rf build

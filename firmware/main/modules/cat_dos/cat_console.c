@@ -199,16 +199,20 @@ static void register_commands() {
 #if defined(CONFIG_SDR_ENABLE)
   cmd_control_register_sdr_cmd();
 #endif
+#if defined(CONFIG_RF_SPECTRUM_APP_ENABLE)
   cmd_control_register_threshold_cmd();
+#endif
   cmd_control_register_uart_bridge_commands();
   cmd_control_register_system_commands();
-#if defined(CONFIG_BT_ENABLED)
+#if defined(CONFIG_DRONE_ID_APPS_ENABLE)
   drone_id_cmd_register_location_cmd();
 #endif
+#if defined(CONFIG_MODBUS_TCP_APP_ENABLE)
   modbus_dos_cmd_register_cmds();
   modbus_client_cmd_register_cmds();
   modbus_engine_cmd_register_cmds();
-#if defined(CONFIG_BT_ENABLED)
+#endif
+#if defined(CONFIG_GATTCMD_APP_ENABLE)
   gattccmd_register_cmd();
 #endif
   cmd_wifi_list_register_commands();

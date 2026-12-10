@@ -214,11 +214,17 @@ void cmd_control_register_launch_cmd() {
                "deauth_scan\n"
                "dos\n"
                "ssid_spam\n"
+#if defined(CONFIG_DRONE_ID_APPS_ENABLE)
                "drone_id\n"
                "droneid_scanner\n"
+#endif
+#if defined(CONFIG_MODBUS_TCP_APP_ENABLE)
                "modbus_tcp\n"
+#endif
+#if defined(CONFIG_SURVEILLANCE_APP_ENABLE)
                "flock\n"
                "flock_sim\n"
+#endif
                "spam\n"
                "spam_apple\n"
                "spam_android\n"
@@ -252,7 +258,9 @@ void cmd_control_register_launch_cmd() {
 #if defined(CONFIG_SDR_ENABLE)
                "sdr\n"
 #endif
+#if defined(CONFIG_RF_SPECTRUM_APP_ENABLE)
                "spectrum\n"
+#endif
                "file_manager\n"
                "file_manager_local\n"
                "web_files\n"

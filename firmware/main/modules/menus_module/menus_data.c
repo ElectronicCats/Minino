@@ -186,7 +186,7 @@ static menu_t menus[] = {
      .on_enter_cb = ssid_spam_begin,
      .on_exit_cb = ssid_spam_exit,
      .is_visible = true},
-  #if defined(CONFIG_BT_ENABLED)
+  #if defined(CONFIG_DRONE_ID_APPS_ENABLE)
     {.display_name = "Drone ID",
      .menu_idx = MENU_WIFI_ODRONE_ID,
      .parent_idx = MENU_WIFI_APPS,
@@ -196,7 +196,7 @@ static menu_t menus[] = {
      .on_exit_cb = drone_id_stop,
      .is_visible = true},
   #endif
-  #if defined(CONFIG_BT_ENABLED)
+  #if defined(CONFIG_DRONE_ID_APPS_ENABLE)
     {.display_name = "DroneID Scan",
      .menu_idx = MENU_WIFI_ODRONE_SCANNER,
      .parent_idx = MENU_WIFI_APPS,
@@ -206,6 +206,7 @@ static menu_t menus[] = {
      .on_exit_cb = droneid_scanner_cleanup,
      .is_visible = true},
   #endif
+  #if defined(CONFIG_MODBUS_TCP_APP_ENABLE)
     {.display_name = "Modbus TCP",
      .menu_idx = MENU_WIFI_MBDOS_ID,
      .parent_idx = MENU_WIFI_APPS,
@@ -214,6 +215,8 @@ static menu_t menus[] = {
      .on_enter_cb = app_manager_enter_wrapper_modbus_tcp,
      .on_exit_cb = NULL,
      .is_visible = true},
+  #endif
+  #if defined(CONFIG_SURVEILLANCE_APP_ENABLE)
     {.display_name = "Flock / ALPR",
      .menu_idx = MENU_WIFI_FLOCK,
      .parent_idx = MENU_WIFI_APPS,
@@ -230,6 +233,7 @@ static menu_t menus[] = {
      .on_enter_cb = surv_sim_begin_flock,
      .on_exit_cb = surv_sim_stop,
      .is_visible = true},
+  #endif
 #endif
 #ifdef CONFIG_BLUETOOTH_APPS_ENABLE
     {.display_name = "Bluetooth",
@@ -694,6 +698,7 @@ static menu_t menus[] = {
      .on_exit_cb = esp_sdr_module_stop,
      .is_visible = true},
 #endif
+#if defined(CONFIG_RF_SPECTRUM_APP_ENABLE)
     {.display_name = "Spectrum",
      .menu_idx = MENU_SPECTRUM,
      .parent_idx = MENU_APPLICATIONS,
@@ -701,7 +706,9 @@ static menu_t menus[] = {
      .last_selected_submenu = 0,
      .on_enter_cb = rf_spectrum_app_begin,
      .on_exit_cb = rf_spectrum_app_stop,
-     .is_visible = true}};
+     .is_visible = true},
+#endif
+};
 
 menu_t* menus_get(void) {
   return menus;
