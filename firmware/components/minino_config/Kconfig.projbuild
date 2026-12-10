@@ -923,7 +923,7 @@ menu "General project"
 		menu "Minino-only features"
 			comment "On by default only on Minino; the badges leave them out to fit 4 MB"
 
-			# How a feature is gated (see badge-feature-gating-plan.md):
+			# How a feature is gated:
 			#  - Guard only its root references with #if defined(CONFIG_X):
 			#    the menus_data.c entry, the console registration in
 			#    cat_console.c / cmd_control.c and any call from main.c.
