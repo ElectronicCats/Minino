@@ -33,6 +33,14 @@ jobs:
           - profile: bsides
             partition: partitions_4MB.csv
             min_free: '5'
+          # ekoparty is the heaviest 4MB badge (buzzer pulls the LEDC
+          # driver); bsseattle is the only 128x64 OLED badge.
+          - profile: ekoparty
+            partition: partitions_4MB.csv
+            min_free: '5'
+          - profile: bsseattle
+            partition: partitions_4MB.csv
+            min_free: '5'
     steps:
       - uses: actions/checkout@v4
         with:
