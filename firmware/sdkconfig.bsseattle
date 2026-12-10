@@ -27,3 +27,6 @@ CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions_4MB.csv"     # Partitions 4MB
 # the classic ones.
 # CONFIG_SCREEN_SAVER_RF_VILLAGE is not set
 # CONFIG_SCREEN_SAVER_CAT_FACE is not set
+# Thread (Broadcast, Sniffer and its OpenThread stack, ~300 KiB) is Minino-only.
+# CMake reads this switch, so it has to be pinned here (cmake/minino_kconfig.cmake).
+# CONFIG_MININO_OPENTHREAD_STACK is not set

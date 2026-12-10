@@ -239,13 +239,19 @@ void cmd_control_register_launch_cmd() {
                "light\n"
                "zigbee_sniffer\n"
                "zbmesh\n"
+#if defined(CONFIG_THREAD_APPS_ENABLE) && \
+    defined(CONFIG_MININO_OPENTHREAD_STACK)
                "broadcast\n"
                "thread_sniffer\n"
+#endif
 #if defined(CONFIG_GPS_ENABLED)
                "gps_wardriving\n"
                "wardriving_start\n"
                "warbee\n"
+  #if defined(CONFIG_THREAD_APPS_ENABLE) && \
+      defined(CONFIG_MININO_OPENTHREAD_STACK)
                "warthread\n"
+  #endif
                "gps_datetime\n"
                "gps_location\n"
                "gps_speed\n"

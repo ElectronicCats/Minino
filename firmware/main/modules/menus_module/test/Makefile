@@ -66,7 +66,7 @@ build/run-no-stacks: $(SRCS)
 	$(CC) $(CFLAGS) -DTEST_CONFIG_MININO_ZIGBEE_STACK=0 \
 		-DTEST_CONFIG_MININO_OPENTHREAD_STACK=0 $^ -o $@
 
-# The 4 MB badges: no SD, GPS or SDR, and none of the Minino-only apps.
+# The 4 MB badges: no SD, GPS, SDR or Thread, and none of the Minino-only apps.
 build/run-badge: $(SRCS)
 	@mkdir -p build
 	$(CC) $(CFLAGS) -DTEST_CONFIG_SD_ENABLED=0 -DTEST_CONFIG_GPS_ENABLED=0 \
@@ -74,7 +74,8 @@ build/run-badge: $(SRCS)
 		-DTEST_CONFIG_RF_SPECTRUM_APP_ENABLE=0 \
 		-DTEST_CONFIG_MODBUS_TCP_APP_ENABLE=0 \
 		-DTEST_CONFIG_SURVEILLANCE_APP_ENABLE=0 \
-		-DTEST_CONFIG_DRONE_ID_APPS_ENABLE=0 $^ -o $@
+		-DTEST_CONFIG_DRONE_ID_APPS_ENABLE=0 \
+		-DTEST_CONFIG_MININO_OPENTHREAD_STACK=0 $^ -o $@
 
 clean:
 	rm -rf build

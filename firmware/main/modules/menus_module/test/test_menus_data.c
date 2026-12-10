@@ -334,6 +334,8 @@ static void test_switched_off_apps_are_not_in_the_catalogue(void) {
       {"spectrum", TEST_CONFIG_RF_SPECTRUM_APP_ENABLE},
       {"sdr", TEST_CONFIG_SDR_ENABLE},
       {"gps_wardriving", TEST_CONFIG_GPS_ENABLED},
+      {"broadcast", TEST_CONFIG_MININO_OPENTHREAD_STACK},
+      {"thread_sniffer", TEST_CONFIG_MININO_OPENTHREAD_STACK},
   };
   for (size_t i = 0; i < sizeof(s_apps) / sizeof(s_apps[0]); i++) {
     if (!s_apps[i].enabled) {
