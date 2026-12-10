@@ -11,19 +11,19 @@
 
 #if defined(CONFIG_GPS_ENABLED)
 
-// GPS preference keys (moved from gps_screens.h to avoid circular dependency)
-#define AGNSS_OPTIONS_PREF_KEY    "gpsagnss"
-#define POWER_OPTIONS_PREF_KEY    "gpspower"
-#define ADVANCED_OPTIONS_PREF_KEY "gpsadvanced"
-#define URATE_OPTIONS_PREF_KEY    "gpsudate"
+  // GPS preference keys (moved from gps_screens.h to avoid circular dependency)
+  #define AGNSS_OPTIONS_PREF_KEY    "gpsagnss"
+  #define POWER_OPTIONS_PREF_KEY    "gpspower"
+  #define ADVANCED_OPTIONS_PREF_KEY "gpsadvanced"
+  #define URATE_OPTIONS_PREF_KEY    "gpsudate"
 
 static const char* TAG = "gps_hw";
 
-#define GPS_ON_OFF_PIN 8
-#define GPS_UART_PORT  UART_NUM_1
+  #define GPS_ON_OFF_PIN 8
+  #define GPS_UART_PORT  UART_NUM_1
 
-#define GPS_UART_RX_PIN 4
-#define GPS_UART_TX_PIN 5
+  #define GPS_UART_RX_PIN 4
+  #define GPS_UART_TX_PIN 5
 
 static const uint32_t gps_baudrate_values[GPS_BAUD_COUNT] = {9600, 38400, 57600,
                                                              115200};

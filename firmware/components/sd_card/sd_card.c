@@ -4,29 +4,29 @@
 
 #if defined(CONFIG_SD_ENABLED)
 
-#include <dirent.h>
-#include <errno.h>
-#include <string.h>
-#include <sys/stat.h>
-#include <sys/types.h>
-#include <unistd.h>
-#include "driver/sdmmc_host.h"
-#include "driver/sdspi_host.h"
-#include "driver/spi_common.h"
-#include "esp_console.h"
-#include "esp_err.h"
-#include "esp_log.h"
-#include "esp_vfs_fat.h"
-#include "ff.h"
-#include "freertos/FreeRTOS.h"
-#include "sdmmc_cmd.h"
+  #include <dirent.h>
+  #include <errno.h>
+  #include <string.h>
+  #include <sys/stat.h>
+  #include <sys/types.h>
+  #include <unistd.h>
+  #include "driver/sdmmc_host.h"
+  #include "driver/sdspi_host.h"
+  #include "driver/spi_common.h"
+  #include "esp_console.h"
+  #include "esp_err.h"
+  #include "esp_log.h"
+  #include "esp_vfs_fat.h"
+  #include "ff.h"
+  #include "freertos/FreeRTOS.h"
+  #include "sdmmc_cmd.h"
 
-#define MOUNT_POINT   "/sdcard"
-#define MAX_CHAR_SIZE 1024
-#define PIN_NUM_MISO  20
-#define PIN_NUM_MOSI  19
-#define PIN_NUM_CLK   21
-#define PIN_NUM_CS    18
+  #define MOUNT_POINT   "/sdcard"
+  #define MAX_CHAR_SIZE 1024
+  #define PIN_NUM_MISO  20
+  #define PIN_NUM_MOSI  19
+  #define PIN_NUM_CLK   21
+  #define PIN_NUM_CS    18
 
 const char* f_result_to_name[] = {"FR_OK",
                                   "FR_DISK_ERR",
@@ -49,7 +49,7 @@ const char* f_result_to_name[] = {"FR_OK",
                                   "FR_TOO_MANY_OPEN_FILES",
                                   "FR_INVALID_PARAMETER"};
 
-#include "freertos/semphr.h"
+  #include "freertos/semphr.h"
 
 static const char* TAG = "sd_card";
 sdmmc_card_t* card = NULL;
@@ -210,9 +210,9 @@ void sd_card_begin() {
   if (s_sd_mutex == NULL) {
     s_sd_mutex = xSemaphoreCreateMutex();
   }
-#if !defined(CONFIG_SD_CARD_DEBUG)
+  #if !defined(CONFIG_SD_CARD_DEBUG)
   esp_log_level_set(TAG, ESP_LOG_NONE);
-#endif
+  #endif
 }
 
 esp_err_t sd_card_mount() {

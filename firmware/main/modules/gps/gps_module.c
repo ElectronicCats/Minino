@@ -26,11 +26,11 @@
 
 #if defined(CONFIG_GPS_ENABLED)
 
-#define YEAR_BASE (2000)  // date in GPS starts from 2000
+  #define YEAR_BASE (2000)  // date in GPS starts from 2000
 
-/* Fallback if uart_bridge_get_config() has no saved buffer size */
-#define GPS_UART0_BRIDGE_BAUD 921600
-#define GPS_UART0_BRIDGE_BUF  1024
+  /* Fallback if uart_bridge_get_config() has no saved buffer size */
+  #define GPS_UART0_BRIDGE_BAUD 921600
+  #define GPS_UART0_BRIDGE_BUF  1024
 
 static const char* TAG = "gps_module";
 
@@ -40,13 +40,13 @@ static bool is_uart_installed = false;
 static bool gps_released_uart0_bridge = false;
 static uart_bridge_config_t saved_uart0_bridge_cfg = {0};
 
-/* External GPS link watchdog. The parser only emits events for sentences with
-   a valid checksum, so noise on a floating RXD0 never counts as data. At 1 Hz
-   a receiver sends a burst every second; 3 s without any valid sentence means
-   the J2 cable was pulled or the module lost power. */
-#define GPS_LINK_TIMEOUT_MS   3000
-#define GPS_LINK_POLL_MS      250
-#define GPS_LINK_STOP_WAIT_MS 1000
+  /* External GPS link watchdog. The parser only emits events for sentences with
+     a valid checksum, so noise on a floating RXD0 never counts as data. At 1 Hz
+     a receiver sends a burst every second; 3 s without any valid sentence means
+     the J2 cable was pulled or the module lost power. */
+  #define GPS_LINK_TIMEOUT_MS   3000
+  #define GPS_LINK_POLL_MS      250
+  #define GPS_LINK_STOP_WAIT_MS 1000
 
 static gps_link_callback_t gps_link_callback = NULL;
 static TaskHandle_t volatile gps_link_task_handle = NULL;
@@ -295,9 +295,9 @@ void gps_module_start_scan() {
     return;
   }
 
-#if !defined(CONFIG_GPS_MODULE_DEBUG)
+  #if !defined(CONFIG_GPS_MODULE_DEBUG)
   esp_log_level_set(TAG, ESP_LOG_NONE);
-#endif
+  #endif
 
   ESP_LOGI(TAG, "Start reading GPS");
 
